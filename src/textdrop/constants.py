@@ -19,6 +19,16 @@ REQUEST_TIMEOUT_SECONDS = 3
 CONFIG_DIR_NAME = "TextDrop"
 CONFIG_FILE_NAME = "config.json"
 
+# 手机端常用电脑按键，以及「电脑按键」面板中的补充键。
+PRIMARY_KEYS = [("enter", "Enter")]
+SPECIAL_KEYS = [
+    ("left", "←"), ("up", "↑"), ("down", "↓"), ("right", "→"),
+    ("tab", "Tab"), ("home", "Home"), ("end", "End"), ("delete", "Del"),
+    ("pageup", "PgUp"), ("pagedown", "PgDn"), ("space", "Space"),
+]
+# 已打开的旧手机页仍可用原有按键，当前界面不再展示 Esc、退格。
+ALLOWED_KEYS = frozenset(key for key, _ in PRIMARY_KEYS + SPECIAL_KEYS) | {"esc", "backspace"}
+
 AUTO_ENTER_OPTIONS = [
     ("", "auto_enter_none"),
     ("enter", "auto_enter_enter"),

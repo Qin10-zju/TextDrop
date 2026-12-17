@@ -24,9 +24,11 @@ from typing import Callable
 
 import uvicorn
 from fastapi import FastAPI, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from .constants import MAX_TEXT_BYTES
+from .clipboard import ClipboardRestoreError, ClipboardUnavailable
+from .constants import ALLOWED_KEYS, MAX_TEXT_BYTES
+from .library import READ_ERRORS, read_prompt_source
 from .mobile_page import render_mobile_page
 
 
@@ -35,7 +37,8 @@ class ServerState:
     get_token: Callable[[], str]
     get_language: Callable[[], str]
     get_auto_enter: Callable[[], str]
-    paste_text: Callable[[str, str], None]
+    paste_text: Callable[[str, str, bool], None]
+    press_key: Callable[[str], None]
     mark_client_connected: Callable[[], None]
 
 
@@ -47,11 +50,35 @@ def create_app(state: ServerState) -> FastAPI:
         return render_mobile_page(state.get_language())
 
     @app.get("/api/health")
-    async def health(token: str = Query(default="")) -> JSONResponse:
+    async def health(token: str = Query(default=""), prompts: bool = False) -> JSONResponse:
         if token != state.get_token():
             return JSONResponse({"ok": False, "error": "token_invalid"}, status_code=403)
         state.mark_client_connected()
-        return JSONResponse({"ok": True, "language": state.get_language()})
+        data = {"ok": True, "language": state.get_language()}
+        # 仅在手机需要时搭载版本号。投递前的连通性检查不依赖词库。
+        if prompts:
+            data["prompt_version"] = (await asyncio.to_thread(read_prompt_source)).version
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/prompts")
+    async def prompts(request: Request, token: str = Query(default="")) -> Response:
+        headers = {"Cache-Control": "no-store"}
+        if token != state.get_token():
+            return JSONResponse({"ok": False, "error": "token_invalid"}, status_code=403, headers=headers)
+        state.mark_client_connected()
+        source = await asyncio.to_thread(read_prompt_source)
+        if not source.error:
+            etag = f'"{source.version}"'
+            if request.headers.get("if-none-match") == etag:
+                return Response(status_code=304, headers={**headers, "ETag": etag})
+            try:
+                payload = await asyncio.to_thread(source.payload)
+                return JSONResponse({**payload, "version": source.version, "scope": source.scope},
+                                    headers={**headers, "ETag": etag})
+            except READ_ERRORS:
+                pass  # 文件暂时损坏时，不能用空列表覆盖手机内的有效词库。
+        return JSONResponse({"error": source.error or "prompts_unavailable", "scope": source.scope},
+                            status_code=503, headers=headers)
 
     @app.post("/api/send")
     async def send(request: Request, token: str = Query(default="")) -> JSONResponse:
@@ -75,11 +102,42 @@ def create_app(state: ServerState) -> FastAPI:
         if not isinstance(apply_auto_enter, bool):
             return JSONResponse({"ok": False, "error": "bad_request"}, status_code=400)
 
+        replace = payload.get("replace", False)
+        if not isinstance(replace, bool):
+            return JSONResponse({"ok": False, "error": "bad_request"}, status_code=400)
+
         try:
-            auto_enter = state.get_auto_enter() if apply_auto_enter else ""
-            await asyncio.to_thread(state.paste_text, text, auto_enter)
+            auto_enter = "enter" if apply_auto_enter else ""
+            await asyncio.to_thread(state.paste_text, text, auto_enter, replace)
+        except ClipboardUnavailable:
+            return JSONResponse({"ok": False, "error": "clipboard_unavailable"}, status_code=409)
+        except ClipboardRestoreError:
+            return JSONResponse({"ok": True, "warning": "clipboard_restore_failed"})
         except Exception:
             return JSONResponse({"ok": False, "error": "paste_failed"}, status_code=500)
+
+        return JSONResponse({"ok": True})
+
+    @app.post("/api/key")
+    async def press_key(request: Request, token: str = Query(default="")) -> JSONResponse:
+        if token != state.get_token():
+            return JSONResponse({"ok": False, "error": "token_invalid"}, status_code=403)
+        state.mark_client_connected()
+
+        raw = await request.body()
+        try:
+            payload = json.loads(raw.decode("utf-8")) if raw else {}
+        except json.JSONDecodeError:
+            return JSONResponse({"ok": False, "error": "bad_request"}, status_code=400)
+
+        key = payload.get("key", "")
+        if not isinstance(key, str) or key not in ALLOWED_KEYS:
+            return JSONResponse({"ok": False, "error": "bad_request"}, status_code=400)
+
+        try:
+            await asyncio.to_thread(state.press_key, key)
+        except Exception:
+            return JSONResponse({"ok": False, "error": "key_failed"}, status_code=500)
 
         return JSONResponse({"ok": True})
 

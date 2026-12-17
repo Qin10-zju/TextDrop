@@ -21,7 +21,7 @@ import threading
 import time
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -37,18 +37,19 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from . import __version__
 from .config import AppConfig, load_config, save_config
 from .constants import AUTO_ENTER_OPTIONS, DEFAULT_PORT
 from .i18n import LANGUAGE_OPTIONS, tr
 from .network import AddressCandidate, choose_address, find_available_port, list_address_candidates
-from .paste import paste_text
+from .paste import paste_text, press_key
 from .qr import make_qr_png
 from .server import LocalServer, ServerState
 from .tls import ensure_tls_certificate
 from .tokens import generate_token
 
 
-APP_USER_MODEL_ID = "TextDrop.TextDrop.v0.2.0"
+APP_USER_MODEL_ID = f"TextDrop.TextDrop.v{__version__}"
 NETWORK_CHECK_INTERVAL_MS = 3000
 CLIENT_CONNECTED_TTL_SECONDS = 12
 
@@ -72,6 +73,8 @@ def _set_windows_app_id() -> None:
 
 
 class MainWindow(QMainWindow):
+    client_connected = Signal()
+
     def __init__(self) -> None:
         super().__init__()
         self._lock = threading.RLock()
@@ -86,6 +89,7 @@ class MainWindow(QMainWindow):
             get_language=self._get_language,
             get_auto_enter=self._get_auto_enter,
             paste_text=paste_text,
+            press_key=press_key,
             mark_client_connected=self._mark_client_connected,
         )
         self.server = self._create_server()
@@ -105,6 +109,7 @@ class MainWindow(QMainWindow):
 
         self._build_ui()
         self._connect_events()
+        self.client_connected.connect(self._refresh_connection_status)
         self.server.start()
         self.network_timer = QTimer(self)
         self.network_timer.setInterval(NETWORK_CHECK_INTERVAL_MS)
@@ -342,6 +347,7 @@ class MainWindow(QMainWindow):
         with self._lock:
             self._last_client_seen = time.monotonic()
         self.notice_label.hide()
+        self.client_connected.emit()
 
     def _clear_client_connection(self) -> None:
         with self._lock:
