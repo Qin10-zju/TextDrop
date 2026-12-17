@@ -30,7 +30,7 @@ def render_mobile_page(language: str) -> str:
     primary_keys = json.dumps(PRIMARY_KEYS, ensure_ascii=False)
     extra_keys = json.dumps(SPECIAL_KEYS, ensure_ascii=False)
     title = tr(lang, "product_name")
-    source_url = f"https://github.com/QinJiojio/TextDrop/tree/v{__version__}"
+    source_url = f"https://github.com/Qin10-zju/TextDrop/tree/v{__version__}"
     source_label = tr(lang, "source_code")
     return f"""<!doctype html>
 <html lang="{lang}">

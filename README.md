@@ -65,6 +65,6 @@ python -m venv .venv
 
 ## 来源与许可
 
-TextDrop Compose 源自 [alone-tree/TextDrop v0.2.0](https://github.com/alone-tree/TextDrop/tree/v0.2.0)，基线为 [`849818b`](https://github.com/alone-tree/TextDrop/commit/849818ba4cc5d57ea8d8d9be8f6d9d15891f3e70)。感谢原作者与上游贡献者。本分支由 QinJiojio 整理，修改与日期见 [更新记录](CHANGELOG.md)，沿用 [GNU AGPLv3](LICENSE) 并保留源文件中的许可声明。软件按许可证条款提供，无担保。
+TextDrop Compose 源自 [alone-tree/TextDrop v0.2.0](https://github.com/alone-tree/TextDrop/tree/v0.2.0)，基线为 [`849818b`](https://github.com/alone-tree/TextDrop/commit/849818ba4cc5d57ea8d8d9be8f6d9d15891f3e70)。感谢原作者与上游贡献者。本分支由 [Qin10-zju](https://github.com/Qin10-zju) 整理，修改与日期见 [更新记录](CHANGELOG.md)，沿用 [GNU AGPLv3](LICENSE) 并保留源文件中的许可声明。软件按许可证条款提供，无担保。
 
 界面材质与控件设计参考了 [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/buttons) 和 [Apple Design Skill](https://github.com/emilkowalski/skills/blob/main/skills/apple-design/SKILL.md)。桌面应用图标沿用上游资源。Quicker 是可选的本机词库来源。
