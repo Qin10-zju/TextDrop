@@ -1,11 +1,13 @@
-# TextDrop · 社区改进版
+# TextDrop Compose
 
-**用手机说一段话，发到 Windows 当前光标。**
+**把手机变成 Windows 的口述输入端。**
 
-让电脑继续停在聊天窗口、文档或终端，你可以在手机上用熟悉的输入法口述，整理完再投递。两台设备连在同一局域网，手机浏览器扫一次二维码就能开始。
+**从提示词库快速选取一条或多条，和本次口述拼成一份草稿。** 电脑继续停在当前会话、文档或编辑器。你用熟悉的手机输入法补上这次的背景和要求，检查完再投递到 Windows 当前光标。
+
+两台设备连在同一局域网，手机浏览器扫码即可开始。
 
 <p align="center">
-  <img src="docs/images/draft.png" width="228" alt="手机草稿、电脑按键和右下方的投递并发送">
+  <img src="docs/images/draft.png" width="228" alt="审查提示词与本次口述合成的手机草稿，下方是投递并发送">
   <img src="docs/images/prompts.png" width="228" alt="全屏提示词列表、底部常用区和右下悬浮按钮">
   <img src="docs/images/categories.png" width="228" alt="两列分类和固定在菜单右下的全部入口">
 </p>
@@ -63,6 +65,6 @@ python -m venv .venv
 
 ## 来源与许可
 
-本分支源自 [alone-tree/TextDrop v0.2.0](https://github.com/alone-tree/TextDrop/tree/v0.2.0)，基线为 [`849818b`](https://github.com/alone-tree/TextDrop/commit/849818ba4cc5d57ea8d8d9be8f6d9d15891f3e70)。感谢原作者与上游贡献者。本分支由 QinJiojio 整理，修改与日期见 [更新记录](CHANGELOG.md)，沿用 [GNU AGPLv3](LICENSE) 并保留源文件中的许可声明。软件按许可证条款提供，无担保。
+TextDrop Compose 源自 [alone-tree/TextDrop v0.2.0](https://github.com/alone-tree/TextDrop/tree/v0.2.0)，基线为 [`849818b`](https://github.com/alone-tree/TextDrop/commit/849818ba4cc5d57ea8d8d9be8f6d9d15891f3e70)。感谢原作者与上游贡献者。本分支由 QinJiojio 整理，修改与日期见 [更新记录](CHANGELOG.md)，沿用 [GNU AGPLv3](LICENSE) 并保留源文件中的许可声明。软件按许可证条款提供，无担保。
 
 界面材质与控件设计参考了 [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/buttons) 和 [Apple Design Skill](https://github.com/emilkowalski/skills/blob/main/skills/apple-design/SKILL.md)。桌面应用图标沿用上游资源。Quicker 是可选的本机词库来源。

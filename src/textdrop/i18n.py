@@ -20,8 +20,8 @@ LANGUAGE_OPTIONS = [("zh", "中文"), ("en", "English")]
 
 TEXT = {
     "zh": {
-        "window_title": "TextDrop",
-        "product_name": "TextDrop",
+        "window_title": "TextDrop Compose",
+        "product_name": "TextDrop Compose",
         "status_label": "状态",
         "status_running": "正在运行",
         "status_connected": "已连接",
@@ -95,8 +95,8 @@ TEXT = {
         "auto_enter_alt_enter": "Alt + Enter",
     },
     "en": {
-        "window_title": "TextDrop",
-        "product_name": "TextDrop",
+        "window_title": "TextDrop Compose",
+        "product_name": "TextDrop Compose",
         "status_label": "Status",
         "status_running": "Running",
         "status_connected": "Connected",

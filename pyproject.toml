@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "textdrop"
-version = "0.2.4"
-description = "Send text from a phone browser to the current Windows cursor position."
+version = "0.2.5"
+description = "Compose with phone dictation and reusable prompts, then send to the Windows cursor."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

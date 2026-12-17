@@ -1,4 +1,4 @@
-TextDrop Windows 便携版
+TextDrop Compose Windows 便携版
 
 1. 解压整个 ZIP，进入 TextDrop 文件夹，双击 TextDrop.exe。
 2. 电脑和手机连接到同一局域网。从这台电脑的 TextDrop 窗口扫描二维码。

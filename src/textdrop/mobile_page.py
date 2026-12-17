@@ -103,8 +103,8 @@ def render_mobile_page(language: str) -> str:
     .brand-mark::before {{
       content: "↗"; font-size: 25px; font-weight: 650; line-height: 1;
     }}
-    .title {{ margin: 0; font-size: 27px; font-weight: 740; line-height: 1.05; letter-spacing: -.045em; }}
-    .status {{ display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }}
+    .title {{ margin: 0; font-size: clamp(16px, 5.8vw, 24px); font-weight: 740; line-height: 1.05; letter-spacing: -.045em; }}
+    .status {{ display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }}
     .source-link {{ color: inherit; text-decoration: underline; text-underline-offset: 2px; }}
     .dot {{ width: 7px; height: 7px; border-radius: 50%; background: var(--offline); flex-shrink: 0; }}
     .status.connected .dot {{ background: var(--connected); }}
@@ -274,7 +274,7 @@ def render_mobile_page(language: str) -> str:
     .compact .topbar {{ min-height: 44px; }}
     .compact .brand-mark {{ flex-basis: 32px; height: 32px; border-radius: 10px; }}
     .compact .brand-mark::before {{ font-size: 20px; }}
-    .compact .title {{ font-size: 21px; }}
+    .compact .title {{ font-size: clamp(16px, 5vw, 21px); }}
     .compact .status {{ margin-top: 2px; }}
     .compact .draft-heading {{ padding-block: 4px 2px; }}
     .compact textarea {{ padding-bottom: 4px; }}
