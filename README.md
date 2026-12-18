@@ -2,13 +2,16 @@
 
 **简体中文** · [English](README.en.md) · [项目官网](https://qin10-zju.github.io/TextDrop/)
 
-**手机语音输入到 Windows，投递到当前光标。**
+**把手机变成 Windows 的口述输入端，投递到当前光标。**<br>
+**Dictate on your phone and send the text to the active cursor in Windows.**
 
-把手机变成 Windows 的口述输入端。
+从 Quicker 提示词库快速选取一条或多条，和这次口述拼成一稿。电脑留在当前会话、文档或编辑器，手机上检查完再投递。<br>
+Pick one or more prompts from your Quicker library and combine them with what you dictate. Review the draft on your phone while your PC stays in the same conversation, document, or editor.
 
-**从 Quicker 提示词库快速选取一条或多条，和本次口述拼成一份草稿。** 电脑继续停在当前会话、文档或编辑器。你用熟悉的手机输入法补上这次的背景和要求，检查完再投递到 Windows 当前光标。
+同一局域网内，手机扫电脑上的二维码就能开始。<br>
+Scan the QR code on your PC from a phone on the same local network.
 
-两台设备连在同一局域网，手机浏览器扫码即可开始。想先看完整流程，可以打开 [手机口述与提示词拼接示例](https://qin10-zju.github.io/TextDrop/)。
+[中文场景演示](https://qin10-zju.github.io/TextDrop/) · [English walkthrough](https://qin10-zju.github.io/TextDrop/en/)
 
 <p align="center">
   <img src="docs/images/draft.png" width="228" alt="审查提示词与本次口述合成的手机草稿，下方是投递并发送">
@@ -16,7 +19,7 @@
   <img src="docs/images/categories.png" width="228" alt="两列分类和固定在菜单右下的全部入口">
 </p>
 
-*截图使用演示文案与合成提示词。*
+*截图使用演示文案与合成提示词。 Screenshots use sample text and prompts.*
 
 ## 为什么做 TextDrop Compose
 
