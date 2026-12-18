@@ -1,5 +1,7 @@
 # TextDrop Compose
 
+**简体中文** · [English](README.en.md) · [项目官网](https://qin10-zju.github.io/TextDrop/)
+
 **手机语音输入到 Windows，投递到当前光标。**
 
 把手机变成 Windows 的口述输入端。
@@ -16,7 +18,7 @@
 
 *截图使用演示文案与合成提示词。*
 
-## 哪些时候用得上
+## 为什么做 TextDrop Compose
 
 ### 电脑上正在聊天，手机更适合说长句
 

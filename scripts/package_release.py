@@ -19,6 +19,7 @@ SOURCE_FILES = (
     "LICENSE",
     "PORTABLE_README.txt",
     "README.md",
+    "README.en.md",
     "pyproject.toml",
     "run.bat",
 
