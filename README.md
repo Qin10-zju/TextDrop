@@ -11,7 +11,7 @@ Pick one or more prompts from your Quicker library and combine them with what yo
 同一局域网内，手机扫电脑上的二维码就能开始。<br>
 Scan the QR code on your PC from a phone on the same local network.
 
-[中文场景演示](https://qin10-zju.github.io/TextDrop/) · [English walkthrough](https://qin10-zju.github.io/TextDrop/en/)
+**[下载 Windows 便携版 · Download for Windows](https://github.com/Qin10-zju/TextDrop/releases/latest)** · [中文场景演示](https://qin10-zju.github.io/TextDrop/) · [English walkthrough](https://qin10-zju.github.io/TextDrop/en/)
 
 <p align="center">
   <img src="docs/images/draft.png" width="228" alt="审查提示词与本次口述合成的手机草稿，下方是投递并发送">
@@ -20,6 +20,22 @@ Scan the QR code on your PC from a phone on the same local network.
 </p>
 
 *截图使用演示文案与合成提示词。 Screenshots use sample text and prompts.*
+
+## 第一次使用
+
+1. 从 [Releases](https://github.com/Qin10-zju/TextDrop/releases/latest) 下载以 `-windows.zip` 结尾的包，完整解压并运行 `TextDrop\TextDrop.exe`。无需安装 Python。升级请先退出旧版。
+2. 让两台设备连到同一个可信局域网。用手机浏览器扫电脑窗口的二维码，再在电脑记事本里点一下。
+3. 在手机上口述一句，点「投递」。没有 Quicker 时，把电脑端「手机提示词」切到「仅共享示例」，就能试用三条模板。
+
+二维码和链接可控制电脑输入，请勿转发。默认 HTTP 未加密。默认允许已连接手机读取本机 Quicker 有效词库，电脑端可关闭共享或切换到示例。可开启临时会话，每次启动重新扫码。详见 [连接与隐私](docs/usage.md)。
+
+<details><summary>查看 Windows 窗口和多选预览</summary>
+
+<img src="docs/images/desktop.png" width="580" alt="桌面端连接设置与共享范围"> <img src="docs/images/review.png" width="184" alt="多选后检查两条提示词再追加">
+
+图中的演示二维码指向本仓库。请扫描自己电脑上的程序窗口。
+
+</details>
 
 ## 为什么做 TextDrop Compose
 
@@ -37,8 +53,10 @@ Scan the QR code on your PC from a phone on the same local network.
 - 分类随 Quicker 本机顺序排列。筛选后右下角出现「全部」，一点回到完整列表。分类菜单内也有固定的「全部」入口。
 - 点中提示词只会把它追加到当前手机草稿末尾。选错时点「撤销追加」，最近一次追加可移除，随后补写的内容可以保留。
 - Quicker 在电脑上保存修改后，手机面板会检查并刷新。打开分类、词库暂时读不到、按住条目时恰好刷新，都按各自情况处理，尽量保持浏览位置和已写的草稿。
+- 在常用区或分类菜单点「多选」，跨分类挑选并查看全文，按选择顺序整组追加。撤销可以移除整组，遇到 `{{项目名}}` 等模板空位时可逐个定位。
+- 手机首页只检查词库状态和版本，打开面板才取正文。取消重开时会尝试恢复刚才的位置。
 
-Quicker 是可选项。只有本机存在可用词库时才显示提示词入口。另参见 [提示词使用说明](docs/usage.md#提示词来自哪里)。
+Quicker 是可选项，内置示例可以独立使用。另参见 [提示词使用说明](docs/usage.md#提示词来自哪里)。
 
 ### 电脑剪贴板正在留着下一步要用的东西
 
@@ -56,7 +74,7 @@ Quicker 是可选项。只有本机存在可用词库时才显示提示词入口
 | 替换并发送 | 有草稿时全选、粘贴，再按 Enter |
 | Enter | 单独按一次电脑 Enter |
 
-电脑应用决定 Enter 代表提交还是换行。投递失败时手机保留草稿，请求期间补写的新内容也会保留。常用的已投递文本可以从同一浏览器站点保存的最近 30 条「输入记录」中找回或删除。
+电脑应用决定 Enter 代表提交还是换行。电脑按键在投递中暂时停用。无法确认投递结果时手机保留草稿，请先检查电脑再决定是否重试。请求期间补写的新内容也会保留。常用的已投递文本可以从同一浏览器站点保存的最近 30 条「输入记录」中找回或删除。可关闭保存或清空记录，取回记录覆盖原稿后 8 秒内可撤销。
 
 ## 从源码开始
 
@@ -68,7 +86,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m textdrop
 ```
 
-也可以双击 `run.bat` 启动。用手机扫桌面窗口的二维码，先在电脑记事本里做一次短句投递，确认焦点和 Enter 的行为。更多见 [使用说明](docs/usage.md) 和 [构建与验证](docs/development.md)。
+安装上述依赖后，也可双击 `run.bat` 启动。用手机扫桌面窗口的二维码，先在电脑记事本里做一次短句投递，确认焦点和 Enter 的行为。更多见 [使用说明](docs/usage.md) 和 [构建与验证](docs/development.md)。
 
 ## 来源与许可
 

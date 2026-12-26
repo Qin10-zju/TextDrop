@@ -4,6 +4,8 @@
 
 **Use your phone to dictate into Windows.** Pick reusable prompts, add what's specific to this task, and review the draft on your phone. Send it over your local network to the current cursor in an AI chat, editor, or document.
 
+**[Download for Windows](https://github.com/Qin10-zju/TextDrop/releases/latest)** · [Setup, prompts and troubleshooting](docs/usage.en.md)
+
 <p align="center">
   <img src="docs/images/draft-en.png" width="228" alt="Phone draft combining dictated context with a review prompt">
   <img src="docs/images/prompts-en.png" width="228" alt="Full-screen prompt picker with frequently used prompts near the bottom">
@@ -23,7 +25,23 @@ A code review often starts with the same checklist and different context. Leave 
 
 ## Quick start
 
-You need a Windows PC, Python 3.11 or later, and a phone on the same local network. Use a phone browser and its keyboard's dictation feature. Voice recognition runs through that keyboard, whose settings determine whether it uses a network service.
+1. Quit older versions. Download the `-windows.zip` file from [Releases](https://github.com/Qin10-zju/TextDrop/releases/latest), extract the entire ZIP and run `TextDrop\TextDrop.exe`. The portable version includes Python.
+2. Connect both devices to the same trusted network. Scan the code on your PC, then click inside Notepad. Dictate using the phone keyboard and tap **Drop**. Your keyboard determines whether dictation uses a network service.
+3. No Quicker installation? Choose **Share samples only** on the PC. Tap **Select** in the pinned area or category menu, pick across categories, review the text and append the group. **Find field** steps through placeholders such as `{{project}}`.
+
+Keep the QR code and link private. They authorize PC input. HTTP is unencrypted by default. The default sharing mode lets paired phones request all active Quicker prompts. The page checks availability first and retrieves the text when you open Prompts. You can turn sharing off or use sample data. Temporary sessions require a new scan each time you launch.
+
+<details><summary>Desktop settings and selection preview</summary>
+
+<img src="docs/images/desktop-en.png" width="580" alt="Connection and sharing choices"> <img src="docs/images/review-en.png" width="184" alt="Reviewing a selected group">
+
+The sample QR code links to the repository. Scan your own app window to connect.
+
+</details>
+
+## Running from source
+
+On Windows with Python 3.11 or later, run these commands in the project folder. Once dependencies are installed, `run.bat` launches the app.
 
 ```powershell
 python -m venv .venv
@@ -31,9 +49,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m textdrop
 ```
 
-1. Put the cursor in Notepad on your PC and scan the QR code from the TextDrop window.
-2. Dictate or type a short test message and tap **Drop**. The PC receives the text at the cursor.
-3. If you already use the Quicker **提示词快捷输入** action, open **Prompts** on the phone. TextDrop shows this button when it finds a usable local library.
+If the result is uncertain, inspect the PC before sending again. PC keys pause during delivery. You can disable or clear history, and undo a recall over an existing draft within eight seconds.
 
 The phone browser keeps up to 30 non-empty successful deliveries in its local history. You can restore or delete entries individually. Quicker changes are read from the PC after they are saved. Windows clipboard history and cloud clipboard receive an exclusion marker for temporary delivery content. Third-party clipboard managers may handle it differently.
 

@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -213,7 +214,6 @@ def to_payload(prompts: list[Prompt], order: list[str] | None = None) -> dict:
         "items": [
             {
                 "id": prompt.id,
-                "code": prompt.code,
                 "title": prompt.title,
                 "body": prompt.body,
                 "category": prompt.category,
@@ -222,3 +222,47 @@ def to_payload(prompts: list[Prompt], order: list[str] | None = None) -> dict:
             for prompt in prompts
         ],
     }
+
+
+# Cache only the version's item count, never the library or a user's prompts.
+_status_lock = threading.Lock()
+_last_status: tuple[str, tuple[int, str]] | None = None
+
+
+def prompt_status(source: PromptSource | None = None) -> tuple[int, str]:
+    """Desktop and phone use the same definition of a usable library."""
+    source = source if source is not None else read_prompt_source()
+    if source.error:
+        return 0, source.error
+    if source.library is None:
+        return 0, "missing"
+    global _last_status
+    with _status_lock:
+        if _last_status and _last_status[0] == source.version:
+            return _last_status[1]
+    try:
+        status = len(source.payload()["items"]), ""
+    except READ_ERRORS:
+        status = 0, "prompts_unavailable"
+    with _status_lock:
+        _last_status = source.version, status
+    return status
+
+
+def demo_source(language: str) -> PromptSource:
+    """Public examples only. This mode never opens the Quicker directory."""
+    examples = [
+        ("审查改动", "请按影响大小列出风险，并为每项风险给出一个验证方法。", "开发"),
+        ("排查问题", "请根据现象列出最可能的原因，先给我一个能区分它们的简单检查。", "开发"),
+        ("工作交接", "把以下口述整理成 {{项目名}} 的交接说明，分为已完成、待确认和下一步。", "写作"),
+    ] if language != "en" else [
+        ("Review changes", "List the risks by impact and give one check for each.", "Development"),
+        ("Troubleshoot", "Rank plausible causes and suggest one simple check to distinguish them.", "Development"),
+        ("Hand off work", "Turn my notes into a handoff for {{project}}. Include progress, open questions and next steps.", "Writing"),
+    ]
+    rows = [
+        dict(Id=f"example-{index}", Title=title, Body=body, Category=category, Pinned=index == 0)
+        for index, (title, body, category) in enumerate(examples)
+    ]
+    data = json.dumps({"Items": rows}, ensure_ascii=False).encode()
+    return PromptSource("demo-" + language, hashlib.sha256(data).hexdigest(), data)

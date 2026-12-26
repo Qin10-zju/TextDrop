@@ -18,14 +18,15 @@ from __future__ import annotations
 import json
 
 from . import __version__
-from .constants import PRIMARY_KEYS, SPECIAL_KEYS
+from .constants import MAX_TEXT_BYTES, PRIMARY_KEYS, SPECIAL_KEYS
 from .i18n import mobile_labels, normalize_language, tr
+from .mobile_actions import ACTION_LABELS, DELIVERY_SCRIPT, DRAFT_SCRIPT
 from .prompt_panel import PROMPT_CSS, PROMPT_HTML, PROMPT_SCRIPT
 
 
 def render_mobile_page(language: str) -> str:
     lang = normalize_language(language)
-    labels = mobile_labels(lang)
+    labels = {**mobile_labels(lang), **ACTION_LABELS[lang]}
     label_json = json.dumps(labels, ensure_ascii=False)
     primary_keys = json.dumps(PRIMARY_KEYS, ensure_ascii=False)
     extra_keys = json.dumps(SPECIAL_KEYS, ensure_ascii=False)
@@ -225,7 +226,7 @@ def render_mobile_page(language: str) -> str:
     }}
     .history-list {{
       position: absolute; bottom: 54px; inset-inline: 7px; z-index: 2;
-      max-height: clamp(48px, calc(100% - 56px), 200px); overflow-y: auto;
+      max-height: clamp(52px, calc(var(--visible-height) - 190px), 260px); overflow-y: auto;
       border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); padding: 4px;
       box-shadow: var(--panel-shadow);
     }}
@@ -259,9 +260,17 @@ def render_mobile_page(language: str) -> str:
       html:lang(en) .actions {{ grid-template-columns: minmax(108px,1fr) minmax(48px,.68fr) minmax(0,1.55fr); }}
       html:lang(en) .replace-main {{ font-size: 13px; }}
     }}
-    .action:disabled {{ opacity: 0.6; cursor: wait; }}
+    .action:disabled:not([aria-busy]) {{ opacity: 0.6; cursor: wait; }}
+    .action[aria-busy] {{ overflow: hidden; white-space: nowrap; }}
+    .action[aria-busy]:not(.drop-send) {{ position: relative; color: transparent; }}
+    .action[aria-busy]:not(.drop-send)::after {{
+      content: ""; position: absolute; inset: 0; margin: auto; width: 15px; height: 15px;
+      border: 2px solid var(--accent-text); border-right-color: transparent;
+      border-radius: 50%; animation: waiting .8s linear infinite;
+    }}
+    @keyframes waiting {{ to {{ transform: rotate(1turn); }} }}
     .toast-backdrop {{
-      position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+      position: fixed; inset: 0 0 var(--keyboard-inset); z-index: 30; display: none; align-items: center; justify-content: center;
       padding: 24px; background: rgba(19, 21, 38, .18);
     }}
     .toast-backdrop.show {{ display: flex; }}
@@ -281,6 +290,54 @@ def render_mobile_page(language: str) -> str:
     .compact .draft-bar {{ min-height: 47px; padding-block: 1px; }}
     .compact .toolbar {{ padding: 3px var(--rail-inset) 4px; gap: 2px; }}
     .compact .action {{ min-height: 48px; }}
+    .history-controls {{ display: flex; justify-content: space-between; align-items: center; gap: 4px; border-bottom: 1px solid var(--edge); }}
+    #historySave {{ display: flex; align-items: center; gap: 6px; padding-inline: 8px; }}
+    #historySave::before {{
+      content: ""; width: 24px; height: 14px; border-radius: 99px; background:
+        radial-gradient(circle at 7px 50%,var(--paper) 4px, transparent 5px), var(--muted);
+    }}
+    #historySave[aria-pressed=true]::before {{
+      background: radial-gradient(circle at 17px 50%,var(--paper) 4px, transparent 5px), var(--blue);
+    }}
+    #historyClear {{ color: var(--remove); }}
+    #historyClear:disabled {{ color: var(--muted); opacity: .55; }}
+    .history-empty, #historyNote {{ margin: 0; padding: 10px; font-size: 13px; color: var(--muted); }}
+    .history-empty {{ text-align: center; }}
+    #historyNote {{ border-top: 1px solid var(--edge); font-size: 12px; line-height: 1.4; }}
+    #byteMeter {{ padding: 3px 12px; text-align: right; color: var(--muted); font-size: 12px; }}
+    #draftNotice {{
+      position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%);
+      padding: 8px 13px; background: var(--ink); color: var(--paper); pointer-events: none;
+      border-radius: 16px; width: max-content; max-width: 94%; font-size: 13px;
+    }}
+    #draftNotice:empty {{ display: none; }}
+    .key-button[data-key]:disabled {{ opacity: .55; cursor: wait; }}
+    /* When the keyboard leaves fewer than two lines, reuse the header.
+       Keep Awake, the PC keys and the primary action at their normal edge. */
+    .app.tight {{ gap: 5px; padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - var(--keyboard-inset))); }}
+    .tight .draft {{ padding-top: 6px; border-radius: 18px; }}
+    .tight .topbar {{ gap: 6px; }}
+    .tight .title, .tight .draft-heading {{ display: none; }}
+    .tight .brand {{ flex: 1; gap: 7px; }}
+    .tight .status {{ display: grid; grid-template-columns: auto 1fr; margin: 0; gap: 1px 5px; }}
+    .tight .source-link {{ grid-column: 1/-1; }}
+    .tight #byteMeter {{ font-size: 11px; padding: 0; text-align: left; color: var(--accent-text); }}
+    .tight .prompt-confirm {{ padding: 0; }}
+    .tight .prompt-confirm span {{
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(100%);
+    }}
+    .tight .prompt-confirm button {{ padding-inline: 10px; border: 1px solid var(--focus-edge); }}
+    .tight .wake-lock {{ padding-inline: 10px; }}
+    .tight textarea {{ line-height: 1.45; padding-bottom: 3px; }}
+    .tight #promptLocate {{ width: 44px; font-size: 0; padding: 0; }}
+    .tight #promptLocate::before {{ content: "{{ }}"; font-size: 16px; }}
+    @media (max-width: 390px) {{
+      .tight .brand-mark {{ display: none; }}
+      .tight .prompt-confirm button, .tight .wake-lock {{ padding-inline: 6px; font-size: 13px; }}
+      .tight .status {{ font-size: 11px; }}
+      .tight .wake-lock::before {{ display: none; }}
+      .tight .wake-lock {{ justify-content: center; }}
+    }}
     @media (prefers-color-scheme: dark) {{
       :root {{
         color-scheme: dark;
@@ -320,6 +377,7 @@ def render_mobile_page(language: str) -> str:
     @media (prefers-reduced-motion: reduce) {{
       button {{ transition: none; }}
       button:active:not(:disabled) {{ transform: none; }}
+      .action[aria-busy]:not(.drop-send)::after {{ animation: none; }}
     }}
   </style>
 </head>
@@ -342,12 +400,21 @@ def render_mobile_page(language: str) -> str:
         <button class="draft-button" type="button" id="promptUndo"></button>
       </div>
       <textarea id="textInput" aria-labelledby="draftLabel" name="text" rows="1"></textarea>
+      <div id="byteMeter" hidden></div>
+      <div id="draftNotice" role="status"></div>
       <div class="draft-bar">
-        <button class="draft-button disclosure-button" id="historyToggle" type="button" aria-expanded="false" aria-controls="historyList" hidden></button>
+        <button class="draft-button disclosure-button" id="historyToggle" type="button" aria-expanded="false" aria-controls="historyList"></button>
         <button class="draft-button disclosure-button prompt-open" id="promptsButton" type="button" aria-expanded="false" aria-controls="promptSheet" hidden></button>
         <button class="draft-button clear-draft" id="clearButton" type="button" aria-live="polite"></button>
       </div>
-      <div class="history-list" id="historyList" hidden></div>
+      <div class="history-list" id="historyList" hidden>
+        <div class="history-controls">
+          <button type="button" class="draft-button" id="historySave" aria-pressed="true"></button>
+          <button type="button" class="draft-button" id="historyClear"></button>
+        </div>
+        <div id="historyEntries"></div>
+        <p id="historyNote"></p>
+      </div>
     </section>
     <footer class="toolbar">
       <div class="remote-row">
@@ -373,6 +440,7 @@ def render_mobile_page(language: str) -> str:
     const primaryKeys = {primary_keys};
     const extraKeys = {extra_keys};
     const timeoutMs = 3000;
+    const maxTextBytes = {MAX_TEXT_BYTES};
     const token = new URLSearchParams(window.location.search).get("token") || "";
     const app = document.getElementById("app");
     const input = document.getElementById("textInput");
@@ -402,7 +470,6 @@ def render_mobile_page(language: str) -> str:
     let isComposing = false;
     let wakeLock = null;
     let wakeLockWanted = false;
-    let connFailedToast = false;
 
     document.getElementById("draftLabel").textContent = labels.draft;
     historyToggle.textContent = labels.history_title;
@@ -451,34 +518,6 @@ def render_mobile_page(language: str) -> str:
       wakeLockButton.setAttribute("aria-pressed", String(Boolean(wakeLock)));
     }}
 
-    // ── Input history (localStorage) ──
-    const HISTORY_KEY = "textdrop_history";
-    const MAX_HISTORY = 30;
-
-    function loadHistory() {{
-      try {{ return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }} catch (_) {{ return []; }}
-    }}
-
-    function saveHistory(entries) {{
-      try {{ localStorage.setItem(HISTORY_KEY, JSON.stringify(entries.slice(0, MAX_HISTORY))); }} catch (_) {{}}
-    }}
-
-    function addHistory(text) {{
-      if (!text.trim()) return;
-      let entries = loadHistory();
-      entries = entries.filter(e => e !== text);
-      entries.unshift(text);
-      saveHistory(entries);
-      renderHistory();
-    }}
-
-    function removeHistory(index) {{
-      let entries = loadHistory();
-      entries.splice(index, 1);
-      saveHistory(entries);
-      renderHistory();
-    }}
-
     function setPanel(toggle, panel, open) {{
       panel.hidden = !open;
       toggle.setAttribute("aria-expanded", String(open));
@@ -489,42 +528,7 @@ def render_mobile_page(language: str) -> str:
       replaceToggle.textContent = open ? "▴" : "▾";
     }}
 
-    function renderHistory() {{
-      const entries = loadHistory();
-      historyList.innerHTML = "";
-      historyToggle.hidden = !entries.length;
-      if (!entries.length) {{
-        setPanel(historyToggle, historyList, false);
-        return;
-      }}
-      entries.forEach((text, i) => {{
-        const item = document.createElement("div");
-        item.className = "history-item";
-        const restore = document.createElement("button");
-        restore.type = "button";
-        restore.className = "draft-button htext";
-        restore.textContent = text.replace(/\\n/g, " ");
-        bindButton(restore, () => {{
-          forgetClearedDraft();
-          clearPromptUndo();
-          input.value = text;
-          setPanel(historyToggle, historyList, false);
-        }});
-        const del = document.createElement("button");
-        del.type = "button";
-        del.className = "draft-button hdel";
-        del.textContent = "×";
-        del.setAttribute("aria-label", labels.delete_history);
-        bindButton(del, () => removeHistory(i));
-        item.append(restore, del);
-        historyList.appendChild(item);
-      }});
-    }}
-
-    bindButton(historyToggle, () => {{
-      setPanel(historyToggle, historyList, historyList.hidden);
-    }});
-    renderHistory();
+{DRAFT_SCRIPT}
 
     // ── Wake lock ──
     async function requestScreenWakeLock() {{
@@ -549,15 +553,7 @@ def render_mobile_page(language: str) -> str:
       wakeLockWanted = true; await requestScreenWakeLock();
     }}
 
-    // ── Network ──
-    async function fetchWithTimeout(url, options = {{}}) {{
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {{ return await fetch(url, {{ ...options, signal: controller.signal }}); }}
-      finally {{ clearTimeout(timer); }}
-    }}
-
-    function wait(ms) {{ return new Promise(resolve => setTimeout(resolve, ms)); }}
+{DELIVERY_SCRIPT}
 
     // ── 键盘可见性与「悬空焦点」──
     // Android 上「草稿框仍持有焦点、键盘却已收起」是危险状态：输入会话没有结束，
@@ -570,7 +566,7 @@ def render_mobile_page(language: str) -> str:
     // 基线落差覆盖「压缩布局视口」（此时 innerHeight 一起变小，inset 约为 0）。
     const KEYBOARD_HIDE_THRESHOLD = 120;
     // 挂在 window 上便于测试读取，也便于真机排查。
-    window.__keyboardState = {{ shown: false, baseline: 0 }};
+    window.__keyboardState = {{ shown: false, baseline: 0, width: window.innerWidth }};
 
     function keyboardDrop() {{
       const viewport = window.visualViewport;
@@ -583,7 +579,7 @@ def render_mobile_page(language: str) -> str:
 
     // 键盘收起但焦点还悬在草稿框上：设只读结束编辑会话，保住光标。
     function suspendDraftInput() {{
-      if (document.activeElement === input && !input.readOnly) input.readOnly = true;
+      if (!isComposing && document.activeElement === input && !input.readOnly) input.readOnly = true;
     }}
 
     // 恢复可编辑。脚本赋值（插入提示词、发送后清空）不受 readOnly 影响，无需先恢复。
@@ -597,9 +593,28 @@ def render_mobile_page(language: str) -> str:
         ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
         : 0;
       document.documentElement.style.setProperty("--keyboard-inset", Math.round(inset) + "px");
-      app.classList.toggle("compact", window.innerHeight - inset < 410);
+      const available = window.innerHeight - inset;
+      app.classList.toggle("compact", available < 410);
+      const tight = available < 350;
+      if (tight !== app.classList.contains("tight")) {{
+        app.classList.toggle("tight", tight);
+        if (tight) {{
+          wakeLockButton.before(promptConfirm);
+          status.after(byteMeter);
+        }} else {{
+          input.before(promptConfirm);
+          input.after(byteMeter);
+        }}
+        updateByteMeter();
+      }}
 
       const state = window.__keyboardState;
+      if (Math.abs(state.width - window.innerWidth) > 32) {{
+        // A rotation or split-window resize is not an IME dismissal.
+        state.width = window.innerWidth;
+        state.shown = false;
+        state.baseline = 0;
+      }}
       const viewHeight = viewport ? viewport.height : window.innerHeight;
       // 基线只在键盘未显示时抬高，否则会把缩小后的高度当成「完整高度」。
       if (!state.shown) state.baseline = Math.max(state.baseline, viewHeight);
@@ -609,189 +624,41 @@ def render_mobile_page(language: str) -> str:
       if (wasShown && !state.shown) suspendDraftInput();
     }}
 
-    async function readCommittedInput() {{
-      if (isComposing) await wait(180);
-      await wait(80);
-      return input.value;
-    }}
-
-    async function checkConnection(checkPrompts = false) {{
-      try {{
-        const url = "/api/health?token=" + encodeURIComponent(token) + (checkPrompts ? "&prompts=true" : "");
-        const response = await fetchWithTimeout(url, {{ cache: "no-store" }});
-        const data = await response.json().catch(() => ({{ error: "" }}));
-        setConnected(response.ok);
-        if (response.ok) {{
-          connFailedToast = false;
-          if (checkPrompts && (promptWarning || data.prompt_version !== promptData?.version)) refreshPrompts();
-        }} else if (data.error === "token_invalid" && promptData) {{
-          replacePrompts(null, true);
-          warnPrompts(labels.token_invalid);
-        }}
-        return {{ ok: response.ok, error: data.error || "" }};
-      }} catch (_) {{
-        setConnected(false);
-        if (checkPrompts && promptSheet.classList.contains("open")) {{
-          warnPrompts(promptData?.items.length ? labels.prompts_stale : labels.prompts_unavailable);
-        }} else if (!connFailedToast) {{
-          connFailedToast = true;
-          showToast(labels.send_failed);
-        }}
-        return {{ ok: false, error: "" }};
-      }}
-    }}
-
-    function setActionsDisabled(isDisabled) {{
-      sendButtons.forEach(button => button.disabled = isDisabled);
-      replaceToggle.disabled = isDisabled;
-    }}
-
-    async function sendText(applyAutoEnter, replace) {{
-      setActionsDisabled(true);
-      const origLabels = sendButtons.map(b => b.textContent);
-      sendButtons.forEach(b => b.textContent = labels.sending);
-      try {{
-        // 等输入法提交时，避免把刚恢复的旧稿当成本次待发文本。
-        clearButton.disabled = true;
-        const text = await readCommittedInput();
-        clearButton.disabled = false;
-        const revision = clearRevision;
-        const connection = await checkConnection();
-        if (!connection.ok) {{
-          showToast(connection.error === "token_invalid" ? labels.token_invalid : labels.send_failed);
-          return;
-        }}
-        const response = await fetchWithTimeout(`/api/send?token=${{encodeURIComponent(token)}}`, {{
-          method: "POST",
-          headers: {{ "Content-Type": "application/json" }},
-          body: JSON.stringify({{ text, apply_auto_enter: applyAutoEnter, replace }}),
-        }});
-        const data = await response.json().catch(() => ({{ error: "" }}));
-        if (response.ok) {{
-          // 请求期间用户可能继续口述、恢复历史或追加提示词。
-          if (input.value === text && revision === clearRevision) {{
-            input.value = "";
-            clearPromptUndo();
-          }}
-          if (text.trim()) addHistory(text);
-          setConnected(true);
-          if (data.warning === "clipboard_restore_failed") showToast(labels.clipboard_restore_failed);
-          return;
-        }}
-        if (data.error === "clipboard_unavailable") {{
-          setConnected(true);
-          showToast(labels.clipboard_unavailable);
-          return;
-        }}
-        setConnected(false);
-        if (data.error === "token_invalid") showToast(labels.token_invalid);
-        else if (data.error === "too_large") showToast(labels.too_large);
-        else showToast(labels.send_failed);
-      }} catch (_) {{
-        setConnected(false);
-        showToast(labels.send_failed);
-      }} finally {{
-        clearButton.disabled = false;
-        setActionsDisabled(false);
-        sendButtons.forEach((b, i) => b.textContent = origLabels[i]);
-        requestScreenWakeLock();
-      }}
-    }}
-
-    // 只保留一次手动清空的内容。临时快照不进入输入记录或本地存储。
-    const CLEAR_UNDO_MS = 8000;
-    clearButton.style.setProperty("--undo-time", CLEAR_UNDO_MS + "ms");
-    let clearedDraft = null;
-    let clearTimer = 0;
-    let clearRevision = 0;
-    let pressedRevision = 0;
-
-    function forgetClearedDraft() {{
-      if (!clearedDraft) return;
-      clearedDraft = null;
-      clearRevision++;
-      clearTimeout(clearTimer);
-      clearButton.classList.remove("undo-clear");
-      clearButton.textContent = labels.clear_draft;
-    }}
-
-    function clearInput(event) {{
-      // 手指按下「撤销」后若收到新口述或超时，抬手不能变成清空新稿。
-      if (event.detail && pressedRevision !== clearRevision) return;
-      if (clearedDraft) {{
-        const saved = clearedDraft;
-        forgetClearedDraft();
-        if (input.value || isComposing || Date.now() >= saved.until) return;
-        input.value = saved.text;
-        input.setSelectionRange(saved.start, saved.end, saved.direction);
-        input.scrollTop = saved.scroll;
-      }} else {{
-        if (!input.value) return;
-        clearedDraft = {{
-          text: input.value, start: input.selectionStart, end: input.selectionEnd,
-          direction: input.selectionDirection, scroll: input.scrollTop,
-          until: Date.now() + CLEAR_UNDO_MS
-        }};
-        clearRevision++;
-        clearPromptUndo();
-        input.value = "";
-        clearButton.textContent = labels.undo_clear;
-        clearButton.classList.add("undo-clear");
-        clearTimer = setTimeout(forgetClearedDraft, CLEAR_UNDO_MS);
-      }}
-      requestScreenWakeLock();
-    }}
-    clearButton.addEventListener("pointerdown", () => {{ pressedRevision = clearRevision; }});
-    input.addEventListener("input", forgetClearedDraft);
-    input.addEventListener("compositionstart", forgetClearedDraft);
-    window.addEventListener("pagehide", forgetClearedDraft);
-
     // 用指针事件保护输入焦点。只在 click 执行动作，避免 pointerup 先移除面板后，
     // 同一次触摸生成的 click 命中下面的投递键。键盘及读屏激活也走同一路径。
     function bindButton(button, action) {{
-      button.addEventListener("pointerdown", event => event.preventDefault());
+      let beganDisabled = false;
+      button.addEventListener("pointerdown", event => {{
+        beganDisabled = button.disabled;
+        event.preventDefault();
+      }});
       button.addEventListener("pointerup", event => event.preventDefault());
       button.addEventListener("click", event => {{
         event.preventDefault();
+        if (button.disabled || (event.detail && beganDisabled)) return;
         action(event);
       }});
     }}
 
     // Bind action buttons
-    function handleAction(applyAutoEnter, replace) {{
-      showReplaceOption(false);
-      requestScreenWakeLock();
-      sendText(applyAutoEnter, replace);
+    function bindDelivery(button, enter, replace) {{
+      bindButton(button, () => {{
+        showReplaceOption(false);
+        requestScreenWakeLock();
+        sendText(enter, replace, button);
+      }});
     }}
 
-    bindButton(dropSendButton, () => handleAction(true, false));
-    bindButton(replaceButton, () => handleAction(false, true));
-    bindButton(replaceSendButton, () => handleAction(true, true));
-    bindButton(dropButton, () => handleAction(false, false));
+    bindDelivery(dropSendButton, true, false);
+    bindDelivery(replaceButton, false, true);
+    bindDelivery(replaceSendButton, true, true);
+    bindDelivery(dropButton, false, false);
     bindButton(wakeLockButton, toggleWakeLock);
     bindButton(clearButton, clearInput);
     showReplaceOption(false);
     bindButton(replaceToggle, () => {{
       showReplaceOption(replaceSendButton.hidden);
     }});
-
-    async function sendKey(keyName) {{
-      try {{
-        const response = await fetchWithTimeout(`/api/key?token=${{encodeURIComponent(token)}}`, {{
-          method: "POST",
-          headers: {{ "Content-Type": "application/json" }},
-          body: JSON.stringify({{ key: keyName }}),
-        }});
-        setConnected(response.ok);
-        if (!response.ok) {{
-          const data = await response.json().catch(() => ({{ error: "" }}));
-          showToast(data.error === "token_invalid" ? labels.token_invalid : labels.key_failed);
-        }}
-      }} catch (_) {{
-        setConnected(false);
-        showToast(labels.key_failed);
-      }}
-    }}
 
     function addKeyButtons(container, keys) {{
       keys.forEach(([keyName, label]) => {{
@@ -838,27 +705,23 @@ def render_mobile_page(language: str) -> str:
       input.blur();
       requestAnimationFrame(() => input.focus({{ preventScroll: true }}));
     }});
-    input.addEventListener("compositionstart", () => {{ isComposing = true; }});
-    input.addEventListener("compositionend", () => {{ isComposing = false; }});
     document.addEventListener("visibilitychange", () => {{
       if (document.visibilityState === "visible") {{
         if (clearedDraft && Date.now() >= clearedDraft.until) forgetClearedDraft();
         requestScreenWakeLock();
-        refreshPrompts();
+        renderHistory();
+        checkConnection(true);
       }}
     }});
     window.addEventListener("pageshow", event => {{
-      if (event.persisted) refreshPrompts();
+      if (event.persisted) checkConnection(true);
     }});
 
     statusText.textContent = labels.connecting;
     updateWakeLockButton();
-    checkConnection();
-    refreshPrompts();
+    checkConnection(true);
     setInterval(() => {{
-      // 面板打开时检查变动。空库或读取失败时也检查，便于首次安装和自动恢复。
-      const watch = promptSheet.classList.contains("open") || !promptData?.items.length || promptWarning;
-      checkConnection(document.visibilityState === "visible" && Boolean(watch));
+      if (document.visibilityState === "visible") checkConnection(true);
     }}, 5000);
 
     updateKeyboardInset();

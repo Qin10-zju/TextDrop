@@ -1,14 +1,19 @@
-TextDrop Compose Windows 便携版
+TextDrop Compose · Windows
 
-1. 解压整个 ZIP，进入 TextDrop 文件夹，双击 TextDrop.exe。
-2. 电脑和手机连接到同一局域网。从这台电脑的 TextDrop 窗口扫描二维码。
-3. 在电脑上点进目标输入框，再在手机端打字或用输入法口述，点击投递。
+1. 先退出旧版。解压完整 ZIP 到新目录，双击 TextDrop.exe，保留旁边的 _internal 和其他文件。
+2. 让电脑与手机连接同一可信局域网。手机扫码，电脑点进空白记事本，手机口述一句，点「投递」。
+3. 「投递并发送」在粘贴后按普通 Enter。「替换」对非空草稿先按 Ctrl+A。请先核对电脑焦点。结果未知时先检查电脑。
+4. 「手机提示词」默认共享本机 Quicker 已保存的有效词库。可选择仅共享示例或关闭共享。输入记录保存在手机浏览器站点，可停用或清空。
+5. 默认 HTTP 未加密。二维码及链接可控制电脑输入，请勿转发。临时会话每次启动需重新扫码。设置保存在 %APPDATA%\TextDrop。
 
-请让 TextDrop.exe、_internal 和其余随包文件留在同一文件夹。
-如 Windows 防火墙询问是否允许访问，按实际环境选择受信任的专用网络。
+1. Quit older versions. Extract the entire ZIP into a new folder. Keep _internal and the other files next to TextDrop.exe.
+2. Use the same trusted network. Scan the code, click in Notepad, dictate on your phone and tap Drop.
+3. Drop & Send presses Enter. Replace selects all before a nonempty paste. Check focus and inspect the PC before retrying.
+4. Phone prompts default to the active local Quicker library. Choose samples or turn sharing off on the PC. You can disable or clear history on your phone.
+5. HTTP is unencrypted. Keep links and codes private. They control PC input. Temporary sessions require a new scan on launch.
 
-升级时先退出旧版，把新版 ZIP 解压到新目录，再运行新版。电脑的本地配置
-保存在 %APPDATA%\TextDrop。手机连接到另一台电脑时，请扫那台电脑的二维码。
+中文与英文指南 / Guides
+https://github.com/Qin10-zju/TextDrop
 
-TextDrop 采用 AGPLv3，许可文本随包附在 LICENSE 中。把便携包发给其他人时，
-请同时提供这一版本的 TextDrop 源码包。
+Based on alone-tree/TextDrop. See LICENSE for GNU AGPLv3 and Third-party notices for bundled dependencies.
+请随便携版提供同版本源码。 Distribute the matching source archive alongside the portable package.

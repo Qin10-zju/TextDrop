@@ -91,7 +91,8 @@ def verify(cdp, root, url, writes):
         window.fullLoads = () => hits('/api/prompts', 2048);
         window.cats = () => [...document.querySelectorAll('.prompt-cat')].map(b=>b.dataset.cat).join();
         textInput.value='草稿  ';""")
-    wait("fullLoads()===1 && hits('/api/health')>=1", 2)
+    wait("hits('/api/health')>=1", 2)
+    assert js("hits('/api/prompts')===0 && !promptData"), "Prompt bodies fetched on landing"
     rows[0].update(Title="改名")
     rows[1].update(Archived=True, Pinned=True)
     rows[2].update(Pinned=True)
@@ -100,7 +101,7 @@ def verify(cdp, root, url, writes):
     tap(cdp, "#promptsButton")
     wait("promptItems.textContent.includes('改名') && promptItems.textContent.includes('新增')", 2)
     assert js(f"""cats()==='乙,甲,' && promptPinList.querySelector('.prompt-pin').dataset.id==='{rows[2]["Id"]}'
-        && !promptSheet.querySelector('[data-id="{rows[1]["Id"]}"]') && fullLoads()===2""")
+        && !promptSheet.querySelector('[data-id="{rows[1]["Id"]}"]') && fullLoads()===1""")
     print("PASS open refresh, pin, archive, add and category order")
 
     tap(cdp, "#promptPinsToggle")
@@ -123,7 +124,7 @@ def verify(cdp, root, url, writes):
     health = js("hits('/api/health')")
     wait(f"hits('/api/health')>{health}")
     time.sleep(.3)
-    assert js("fullLoads()===3"), "Unchanged library downloaded again"
+    assert js("fullLoads()===2"), "Unchanged library downloaded again"
     print("PASS heartbeat, filter, scroll position, fold, insert, undo and no duplicate full response")
 
     foreground(lambda: save(catalog, Categories=categories[::-1]))

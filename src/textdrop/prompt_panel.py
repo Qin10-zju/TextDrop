@@ -235,6 +235,56 @@ PROMPT_CSS = r"""
       flex: none; margin-left: auto; background: var(--accent-wash); color: var(--accent-text);
       border-radius: 14px; font-weight: 600;
     }
+    .prompt-pins-head { display: flex; flex: none; align-items: center; gap: 4px; margin-right: 78px; }
+    .prompt-pins-head .prompt-pins-toggle { flex: 1; margin: 0; min-width: 0; white-space: nowrap; }
+    .prompt-sheet .prompt-batch-action {
+      gap: 5px; min-width: 44px; min-height: 44px; padding: 4px 9px; justify-content: center;
+      border-radius: 14px; color: var(--accent); font-size: 14px; font-weight: 600;
+    }
+    .prompt-pins-head .prompt-batch-action { background: var(--surface); }
+    .prompt-batch-action svg { width: 17px; height: 17px; }
+    .prompt-batch-action:disabled { opacity: .54; }
+    .prompt-sheet .primary-append { color: #fff; background: #344bc8; }
+    .prompt-sheet .prompt-batch-action:active { box-shadow: inset 0 0 0 2px currentColor; }
+    .prompt-batch-bar {
+      display: flex; justify-content: flex-end; align-items: center; gap: 4px; flex: none;
+      border-top: 1px solid var(--rule); padding: 8px 80px var(--fab-bottom) 8px; background: var(--wash);
+    }
+    .prompt-batch-bar #promptBatchCancel { margin-right: auto; color: var(--dim); }
+    .prompt-batch-bar #promptBatchReview { background: var(--accent-wash); }
+    .prompt-sheet.selecting .prompt-pins { padding-bottom: 6px; }
+    .prompt-sheet.selecting .prompt-items:empty + .prompt-pins { max-height: calc(100% - 56px - var(--fab-bottom)); }
+    .prompt-sheet.selecting :is(.prompt-pin,.prompt-item) { position: relative; padding-right: 43px; }
+    .prompt-sheet.selecting :is(.prompt-pin,.prompt-item)::after {
+      content: attr(data-order); position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+      box-shadow: inset 0 0 0 1px var(--dim); font-size: 12px; font-weight: 650;
+    }
+    .prompt-sheet.selecting [aria-pressed=true]:is(.prompt-pin,.prompt-item) { background: var(--accent-wash); }
+    .prompt-sheet.selecting [aria-pressed=true]:is(.prompt-pin,.prompt-item)::after {
+      color: #fff; background: #344bc8; box-shadow: none;
+    }
+    .prompt-review-wrap { padding-bottom: calc(65px + var(--fab-bottom)); }
+    .prompt-selection { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+    .prompt-selection li { margin: 0; padding: 10px 2px; display: flex; align-items: baseline; gap: 8px; }
+    .prompt-selection li + li { border-top: 1px solid var(--rule); }
+    .prompt-selection li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .prompt-selection p { white-space: pre-wrap; margin: 4px 0 0; font-size: 14px; color: var(--dim); }
+    .prompt-review-wrap .prompt-selection { list-style: none; margin: 0; padding: 0; }
+    .prompt-review-wrap .prompt-pophead { justify-content: flex-end; }
+    .prompt-cache { padding: 5px 16px; color: var(--dim); background: var(--soft); text-align: center; font-size: 13px; }
+    .prompt-confirm #promptLocate:not([hidden]) + button { margin-left: 0; }
+    .prompt-confirm #promptLocate { background: var(--control); color: var(--ink); }
+    .tight .prompt-confirm #promptLocate[data-progress]::before {
+      content: attr(data-progress); font-size: 12px; font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 370px) {
+      .prompt-sheet .prompt-batch-action { padding-inline: 7px; font-size: 13px; }
+      .prompt-pins-head .prompt-pins-toggle { font-size: 13px; padding-inline: 6px; gap: 5px; }
+      .prompt-pins-head .prompt-batch-action svg { display: none; }
+      .prompt-confirm { padding-left: 10px; }
+      .prompt-confirm button { padding-inline: 6px; font-size: 13px; }
+    }
     @media (max-height: 600px) {
       .prompt-sheet .prompt-pin { min-height: 44px; }
     }
@@ -251,18 +301,37 @@ PROMPT_HTML = """
   <section class="prompt-sheet" id="promptSheet" role="dialog" tabindex="-1" aria-modal="true" aria-hidden="true">
     <div id="promptNotice" class="prompt-notice" role="status"></div>
     <div class="prompt-scroll" id="promptScroll">
+      <div id="promptCache" class="prompt-cache" role="status" hidden></div>
       <div class="prompt-items" id="promptItems"></div>
       <div class="prompt-pins" id="promptPins" hidden>
         <div class="prompt-silk" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <button type="button" id="promptPinsToggle" class="prompt-pins-toggle" aria-controls="promptPinList" aria-expanded="true"></button>
+        <div class="prompt-pins-head">
+          <button type="button" id="promptPinsToggle" class="prompt-pins-toggle" aria-controls="promptPinList" aria-expanded="true"></button>
+          <button type="button" id="promptBatchQuick" class="prompt-batch-action"></button>
+        </div>
         <div id="promptPinList" class="prompt-pin-list"></div>
+      </div>
+      <div class="prompt-batch-bar" id="promptBatchBar" hidden>
+        <button type="button" class="prompt-batch-action" id="promptBatchCancel"></button>
+        <button type="button" class="prompt-batch-action" id="promptBatchReview" aria-controls="promptReviewWrap" aria-expanded="false"></button>
+        <button type="button" class="prompt-batch-action primary-append" id="promptBatchAdd"></button>
+      </div>
+    </div>
+    <div id="promptReviewWrap" class="prompt-cats-wrap prompt-review-wrap" hidden>
+      <div class="prompt-choices">
+        <ol class="prompt-selection" id="promptSelection"></ol>
+        <div class="prompt-pophead">
+          <button type="button" class="prompt-batch-action" id="promptBatchBack"></button>
+          <button type="button" class="prompt-batch-action primary-append" id="promptBatchConfirm"></button>
+        </div>
       </div>
     </div>
     <div class="prompt-cats-wrap" id="promptCatsWrap" hidden>
       <div class="prompt-choices" role="group" aria-labelledby="promptCatTitle">
         <div class="prompt-cats" id="promptCats"></div>
         <div class="prompt-pophead" id="promptFooter">
-          <strong id="promptCatTitle"></strong>
+          <strong id="promptCatTitle" hidden></strong>
+          <button type="button" class="prompt-batch-action" id="promptBatch"></button>
         </div>
       </div>
     </div>
@@ -362,50 +431,143 @@ PROMPT_SCRIPT = r"""
     promptUndo.textContent = labels.prompts_undo;
     document.getElementById("promptCatTitle").textContent = labels.prompts_choose;
 
-    // 只保留本页内存中的词库。打开、恢复前台、心跳若同时触发，共用一次请求。
+    const promptText = document.documentElement.lang.startsWith("zh") ? {
+      batch: "多选", cancel: "取消", review: "查看", add: "追加", back: "继续选择", remove: "移除",
+      selected: "已选 {n} 条", added: "已追加 {n} 条", demo: "示例词库", cache: "显示上次的内容",
+      locate: "定位占位符", paused: "电脑已关闭提示词共享", changed: "部分提示词已更新，请重新选择。",
+    } : {
+      batch: "Select", cancel: "Cancel", review: "Review", add: "Add", back: "Keep picking", remove: "Remove",
+      selected: "{n} selected", added: "Added {n} prompts", demo: "Sample prompts", cache: "Showing last saved copy",
+      locate: "Find field", paused: "Prompt sharing is off on the PC.", changed: "Some prompts changed. Select them again.",
+    };
+    const promptCache = document.getElementById("promptCache");
+    const promptLocate = promptNode("button", "draft-button", promptText.locate);
+    promptLocate.id = "promptLocate";
+    promptLocate.setAttribute("aria-label", promptText.locate);
+    promptLocate.hidden = true;
+    promptConfirm.insertBefore(promptLocate, promptUndo);
+
+    // 首页和后台只查元数据。关闭、停用或切换来源时，使所有旧回包失效。
     let promptRequest = null;
+    let promptAbort = null;
+    let promptEpoch = 0;
+    let promptPoll = 0;
+    let promptScope = "";
+    let promptMode = "";
     let promptWarning = "";
+    let promptResume = null;
+    const promptOpen = () => promptSheet.classList.contains("open");
+
+    function stopPromptRead() {
+      ++promptEpoch;
+      promptAbort?.abort();
+      promptAbort = null;
+      promptRequest = null;
+      promptSheet.removeAttribute("aria-busy");
+    }
+    function invalidatePrompts() {
+      ++promptPoll;
+      stopPromptRead();
+      promptScope = promptMode = "";
+      warnPrompts("");
+      replacePrompts(null, true);
+    }
+    function beginPromptCheck() { return ++promptPoll; }
+    function failPromptCheck(poll) {
+      if (poll === promptPoll && promptOpen()) warnPrompts(
+        promptData?.items.length ? labels.prompts_stale : labels.prompts_unavailable);
+    }
+    function acceptPromptCheck(poll, data) {
+      if (poll !== promptPoll || typeof data.prompt_available !== "boolean") return;
+      const error = data.prompt_error;
+      if (data.prompt_mode === "off" || error === "profile_invalid") {
+        const profileWarning = error === "profile_invalid";
+        const changed = promptMode !== data.prompt_mode || promptScope || promptRequest || promptData;
+        if (changed) invalidatePrompts();
+        promptsButton.hidden = true;
+        promptMode = data.prompt_mode;
+        warnPrompts(profileWarning ? labels.prompts_profile_invalid : "");
+        if (changed && promptOpen()) redrawPrompts(false);
+        return;
+      }
+      const scope = data.prompt_scope || "";
+      if (promptScope && promptScope !== scope) invalidatePrompts();
+      promptScope = scope;
+      promptMode = data.prompt_mode;
+      if (error) {
+        if (promptData?.items.length || promptOpen()) failPromptCheck(promptPoll);
+        return;
+      }
+      if (!data.prompt_available) {
+        if (promptData?.items.length || promptRequest) {
+          stopPromptRead();
+          replacePrompts({scope, version:data.prompt_version, items:[], categories:[]}, true);
+        }
+        promptsButton.hidden = true;
+        warnPrompts("");
+        return;
+      }
+      promptsButton.hidden = false;
+      if (promptOpen() && (promptWarning || data.prompt_version !== promptData?.version)) refreshPrompts();
+    }
 
     function refreshPrompts() {
       if (!promptRequest) {
-        promptRequest = readPrompts().finally(() => { promptRequest = null; });
+        ++promptPoll;
+        const epoch = ++promptEpoch;
+        promptAbort = new AbortController();
+        promptRequest = readPrompts(epoch, promptAbort.signal).finally(() => {
+          if (epoch !== promptEpoch) return;
+          promptRequest = promptAbort = null;
+          if (promptOpen() && promptSheet.hasAttribute("aria-busy")) finishPromptOpening();
+        });
       }
       return promptRequest;
     }
 
     function warnPrompts(message) {
-      if (message && (message !== promptWarning || promptSheet.hasAttribute("aria-busy"))) showToast(message);
+      if (message && message !== promptWarning && promptOpen()) showToast(message);
       if (!message && promptWarning && toast.textContent === promptWarning) hideToast();
       promptWarning = message;
+      const notes = [];
+      if (promptMode === "demo") notes.push(promptText.demo);
+      if (message && promptData?.items.length) notes.push(promptText.cache);
+      promptCache.textContent = notes.join(" · ");
+      promptCache.hidden = !notes.length;
     }
 
-    async function readPrompts() {
+    async function readPrompts(epoch, signal) {
       const headers = {};
       if (promptData?.version) headers["If-None-Match"] = '"' + promptData.version + '"';
       try {
-        const response = await fetchWithTimeout('/api/prompts?token=' + encodeURIComponent(token),
-          { headers, cache: "no-store" });
-        if (response.status === 304) {
+        const {response, data} = await fetchWithTimeout('/api/prompts?token=' + encodeURIComponent(token),
+          {headers, cache: "no-store", signal});
+        if (epoch !== promptEpoch) return;
+        if (response.status === 304 && promptData) {
           warnPrompts("");
           return;
         }
-        const data = await response.json();
-        const switched = promptData?.scope && data.scope && promptData.scope !== data.scope;
-        if (response.status === 403 || data.error === "profile_invalid") {
-          // 身份无法核对时，不再展示上一账号的库。草稿仍归用户保管。
-          replacePrompts(null, true);
-          warnPrompts(response.status === 403 ? labels.token_invalid : labels.prompts_profile_invalid);
+        if (response.status === 403 && data?.error !== "prompts_disabled") {
+          rejectToken();
           return;
         }
-        if (switched) replacePrompts(null, true);
-        if (!response.ok || !Array.isArray(data.items) || !Array.isArray(data.categories)
-            || (data.missing && promptData?.items.length)) {
-          throw new Error("Prompt source unavailable");
+        if (data?.error === "prompts_disabled" || data?.error === "profile_invalid") {
+          invalidatePrompts();
+          if (data?.error === "prompts_disabled") {
+            promptMode = "off";
+            if (promptOpen()) redrawPrompts(false);
+          } else warnPrompts(labels.prompts_profile_invalid);
+          return;
         }
+        if (data?.scope && promptScope && promptScope !== data.scope) replacePrompts(null, true);
+        if (data?.scope) promptScope = data.scope;
+        if (!response.ok || !Array.isArray(data?.items) || !Array.isArray(data?.categories) ||
+            (data.missing && promptData?.items.length)) throw new Error();
+        if (data.prompt_mode) promptMode = data.prompt_mode;
         warnPrompts("");
         replacePrompts(data, false);
       } catch {
-        warnPrompts(promptData?.items.length ? labels.prompts_stale : labels.prompts_unavailable);
+        if (epoch === promptEpoch) failPromptCheck(promptPoll);
       }
     }
 
@@ -422,7 +584,15 @@ PROMPT_SCRIPT = r"""
       }
     }
     function replacePrompts(data, resetProfile) {
-      if (resetProfile) pendingRedraw = false;
+      if (resetProfile) {
+        pendingRedraw = false;
+        promptResume = null;
+        if (batch) setBatch(false);
+        rowItems.clear();
+      } else if (batch) {
+        if (!data?.items.length) setBatch(false);
+        else reconcileBatch(data.items);
+      }
       promptData = data;
       promptsButton.hidden = !data?.items.length;
       if (resetProfile) pinsFolded = false;
@@ -434,7 +604,7 @@ PROMPT_SCRIPT = r"""
         promptItems.replaceChildren();
         promptPinList.replaceChildren();
         promptCats.replaceChildren();
-        promptFooter.querySelector("button")?.remove();
+        promptFooter.querySelector(".prompt-cat")?.remove();
       }
     }
 
@@ -446,22 +616,23 @@ PROMPT_SCRIPT = r"""
       const id = anchor && anchor.dataset.id;
       const offset = anchor && anchor.getBoundingClientRect().top - top;
       return () => {
-        const row = id && Array.from(list.querySelectorAll("[data-id]")).find(el => el.dataset.id === id);
-        list.scrollTop = row ? list.scrollTop + row.getBoundingClientRect().top
+        const rows = id && Array.from(list.querySelectorAll("[data-id]")).filter(el => el.dataset.id === id);
+        list.scrollTop = rows?.length === 1 ? list.scrollTop + rows[0].getBoundingClientRect().top
           - list.getBoundingClientRect().top - offset : scroll;
       };
     }
 
     function redrawPrompts(preserve) {
       if (!promptData?.items.length) {
+        rowItems.clear();
         promptFilter.disabled = true;
         promptPins.hidden = true;
         promptPinList.replaceChildren();
         promptCats.replaceChildren();
-        promptFooter.querySelector("button")?.remove();
+        promptFooter.querySelector(".prompt-cat")?.remove();
         promptFilter.classList.remove("filtered");
         promptItems.replaceChildren(promptNode("div", "prompt-status",
-          promptData ? labels.prompts_empty : labels.prompts_unavailable));
+          promptMode === "off" ? promptText.paused : promptData ? labels.prompts_empty : labels.prompts_unavailable));
         setPromptFilterOpen(false);
         return;
       }
@@ -492,10 +663,11 @@ PROMPT_SCRIPT = r"""
 
     function updatePromptLabels() {
       const open = !promptCatsWrap.hidden;
-      promptReset.hidden = open || !promptCategory || promptFilter.disabled;
+      promptReset.hidden = open || !promptReviewWrap.hidden || !promptCategory || promptFilter.disabled;
       promptFilter.setAttribute("aria-label", open ? labels.prompts_hide_filter
         : labels.prompts_filter + ": " + (categoryName(promptCategory) || labels.prompts_all));
-      promptSheetClose.setAttribute("aria-label", open ? labels.prompts_hide_filter : labels.prompts_close);
+      promptSheetClose.setAttribute("aria-label", open ? labels.prompts_hide_filter
+        : !promptReviewWrap.hidden ? promptText.back : labels.prompts_close);
     }
 
     function setPromptFilterOpen(open) {
@@ -510,7 +682,7 @@ PROMPT_SCRIPT = r"""
     }
 
     async function openPromptSheet(event) {
-      if (!promptData?.items?.length) return;
+      if (promptsButton.hidden || promptsButton.disabled || promptOpen()) return;
       keyboardNavigation = event?.detail === 0;
       promptSheet.classList.add("open");
       promptSheet.setAttribute("aria-hidden", "false");
@@ -523,20 +695,39 @@ PROMPT_SCRIPT = r"""
       promptItems.replaceChildren(promptNode("div", "prompt-status", labels.prompts_loading));
       setPromptFilterOpen(false);
       await refreshPrompts();
-      if (!promptSheet.hasAttribute("aria-busy")) return;
+    }
+    function finishPromptOpening() {
       promptSheet.removeAttribute("aria-busy");
       redrawPrompts(false);
+      const saved = promptResume;
+      promptResume = null;
+      if (saved && saved.revision === draftRevision && saved.category === promptCategory &&
+          promptData?.items.length && saved.scope === promptScope) {
+        saved.list();
+        saved.pins();
+        updatePromptClearance();
+      }
       if (keyboardNavigation && !promptFilter.disabled && document.activeElement === promptSheet) {
         promptFilter.focus({ preventScroll: true });
       }
     }
 
-    function closePromptSheet() {
+    function closePromptSheet(added = false) {
+      if (!promptReviewWrap.hidden) {
+        toggleReview(false);
+        return;
+      }
       if (!promptCatsWrap.hidden) {
         setPromptFilterOpen(false);
         return;
       }
-      promptSheet.removeAttribute("aria-busy");
+      if (batch) setBatch(false);
+      if (added === true) promptResume = null;
+      else if (promptData?.items.length && !promptSheet.hasAttribute("aria-busy")) {
+        promptResume = {revision:draftRevision, category:promptCategory, scope:promptScope,
+          list:rememberScroll(promptItems), pins:rememberScroll(promptPinList)};
+      }
+      stopPromptRead();
       app.inert = false;
       promptsButton.setAttribute("aria-expanded", "false");
       if (keyboardNavigation && !promptsButton.hidden) promptsButton.focus({ preventScroll: true });
@@ -551,7 +742,7 @@ PROMPT_SCRIPT = r"""
     }
 
     function renderCategories(groups, total) {
-      promptFooter.querySelector("button")?.remove();
+      promptFooter.querySelector(".prompt-cat")?.remove();
       promptFilter.classList.toggle("filtered", Boolean(promptCategory));
       promptCats.replaceChildren();
       function addCategory(name, count) {
@@ -573,10 +764,140 @@ PROMPT_SCRIPT = r"""
       return name === "未分类" ? labels.prompts_none : name;
     }
 
+    // 多选是临时会话。只在点“追加”时按选择顺序写入草稿，离开即取消。
+    const promptBatch = document.getElementById("promptBatch");
+    const promptBatchQuick = document.getElementById("promptBatchQuick");
+    const promptBatchBar = document.getElementById("promptBatchBar");
+    const promptBatchAdd = document.getElementById("promptBatchAdd");
+    const promptBatchCancel = document.getElementById("promptBatchCancel");
+    const promptBatchReview = document.getElementById("promptBatchReview");
+    const promptBatchConfirm = document.getElementById("promptBatchConfirm");
+    const promptBatchBack = document.getElementById("promptBatchBack");
+    const promptReviewWrap = document.getElementById("promptReviewWrap");
+    const promptSelection = document.getElementById("promptSelection");
+    let batch = null;
+    let rowItems = new Map();
+    promptBatchReview.textContent = promptText.review;
+    promptBatchCancel.textContent = promptText.cancel;
+    promptBatchBack.textContent = promptText.back;
+    for (const button of [promptBatchQuick, promptBatch]) {
+      button.append(promptIcon("checks"), promptText.batch);
+      bindButton(button, () => {
+        if (!promptCatsWrap.hidden) setPromptFilterOpen(false);
+        setBatch(true);
+      });
+    }
+    function updatePicked(button, item) {
+      if (!batch) {
+        button.removeAttribute("aria-pressed");
+        delete button.dataset.order;
+        button.setAttribute("aria-label", labels.prompts_insert + " · " + item.title);
+        return;
+      }
+      const order = batch.indexOf(item) + 1;
+      button.dataset.order = order || "";
+      button.setAttribute("aria-pressed", String(Boolean(order)));
+      button.setAttribute("aria-label", (order ? order + ". " : "") + item.title);
+    }
+    function refreshBatchControls() {
+      const count = batch?.length || 0;
+      for (const button of [promptBatchAdd, promptBatchConfirm]) {
+        button.textContent = promptText.add + " (" + count + ")";
+        button.disabled = !count;
+      }
+      promptBatchReview.disabled = !count;
+      promptBatchReview.setAttribute("aria-label", promptText.review + " · " + promptText.selected.replace("{n}", count));
+      if (!promptReviewWrap.hidden) {
+        if (count) renderPromptReview();
+        else toggleReview(false);
+      }
+    }
+    function setBatch(enabled) {
+      batch = enabled ? [] : null;
+      promptSheet.classList.toggle("selecting", enabled);
+      promptBatchBar.hidden = !enabled;
+      promptBatchQuick.hidden = promptBatch.hidden = enabled;
+      document.getElementById("promptCatTitle").hidden = !enabled;
+      rowItems.forEach((button, item) => updatePicked(button, item));
+      refreshBatchControls();
+      updatePromptClearance();
+      if (keyboardNavigation && promptOpen()) promptSheet.focus({preventScroll:true});
+    }
+    function pickPrompt(item) {
+      if (!batch) return insertPrompt(item);
+      const index = batch.indexOf(item);
+      if (index < 0) batch.push(item);
+      else batch.splice(index, 1);
+      rowItems.forEach((button, row) => updatePicked(button, row));
+      refreshBatchControls();
+    }
+    function reconcileBatch(items) {
+      if (!batch?.length) return;
+      // 同编号可能代表不同正文，只保留能在同一来源唯一匹配的完整条目。
+      const next = [];
+      for (const old of batch) {
+        const matches = items.filter(row => row.id === old.id && row.title === old.title &&
+          row.body === old.body && row.category === old.category);
+        if (matches.length === 1) next.push(matches[0]);
+      }
+      if (next.length !== batch.length) showPromptNotice(promptText.changed);
+      batch = next;
+      refreshBatchControls();
+    }
+    function renderPromptReview() {
+      const top = promptSelection.scrollTop;
+      promptSelection.replaceChildren();
+      batch.forEach((item, i) => {
+        const line = promptNode("li", "");
+        const text = promptNode("div", "");
+        text.append(promptNode("strong", "", (i+1) + ". " + item.title), promptNode("p", "", item.body));
+        const remove = promptNode("button", "prompt-batch-action", promptText.remove);
+        remove.setAttribute("aria-label", promptText.remove + " · " + item.title);
+        bindButton(remove, () => {
+          pickPrompt(item);
+          if (keyboardNavigation && !promptReviewWrap.hidden) {
+            const buttons = promptSelection.querySelectorAll("button");
+            buttons[Math.min(i, buttons.length - 1)]?.focus({preventScroll:true});
+          }
+        });
+        line.append(text, remove);
+        promptSelection.append(line);
+      });
+      promptSelection.scrollTop = top;
+    }
+    function toggleReview(open) {
+      setPanel(promptBatchReview, promptReviewWrap, open);
+      promptScroll.inert = open;
+      promptFilter.hidden = open;
+      updatePromptLabels();
+      promptSelection.replaceChildren();
+      if (open) renderPromptReview();
+      const target = open ? promptBatchBack : (promptBatchReview.disabled ? promptBatchCancel : promptBatchReview);
+      (keyboardNavigation ? target : promptSheet).focus({preventScroll:true});
+      if (!open) updatePromptClearance();
+    }
+    function appendSelection() {
+      if (!batch?.length) return;
+      const title = batch[0].title;
+      const body = batch.map((row,i) =>
+        (i && !/[\n\r]$/.test(batch[i-1].body) ? "\n" : "") + row.body).join("");
+      if (!promptReviewWrap.hidden) toggleReview(false);
+      insertPrompt({title, body}, batch.length);
+    }
+    bindButton(promptBatchReview, () => toggleReview(true));
+    bindButton(promptBatchBack, () => toggleReview(false));
+    bindButton(promptBatchCancel, () => setBatch(false));
+    bindButton(promptBatchConfirm, appendSelection);
+    bindButton(promptBatchAdd, appendSelection);
+    promptReviewWrap.addEventListener("click", event => {
+      if (event.target === promptReviewWrap) toggleReview(false);
+    });
+
     function promptRow(item, index, pin = false) {
       const button = promptNode("button", pin ? "prompt-pin" : "prompt-item");
       button.dataset.id = item.id;
-      button.setAttribute("aria-label", labels.prompts_insert + " · " + item.title);
+      rowItems.set(item, button);
+      updatePicked(button, item);
       if (pin) {
         const icons = ["search", "checks", "branch", "pen", "chat"];
         const symbol = categoryIcon(item.category);
@@ -587,11 +908,12 @@ PROMPT_SCRIPT = r"""
           promptNode("span", "prompt-item-body", item.body.replace(/\s+/g, " ").slice(0, 100)));
       }
       // 词库的 id 可以为空或重复，直接绑定当前记录。
-      bindButton(button, () => insertPrompt(item));
+      bindButton(button, () => pickPrompt(item));
       return button;
     }
 
     function renderPromptSheet() {
+      rowItems.clear();
       const { items, categories = [] } = promptData;
       const groups = new Map(categories.map(name => [name, []]));
       const pinned = [];
@@ -670,21 +992,32 @@ PROMPT_SCRIPT = r"""
     function clearPromptUndo() {
       lastAppend = null;
       promptConfirm.hidden = true;
+      promptUndo.hidden = false;
+      promptLocate.hidden = true;
       promptConfirm.firstElementChild.textContent = "";
       draftLabel.hidden = false;
     }
 
-    function insertPrompt(item) {
-      forgetClearedDraft();
+    // 双花括号可能是原文。只提示并按需选中，永不自动替换或阻止投递。
+    function templateFields() {
+      return Array.from(input.value.matchAll(/\{\{[^{}\r\n]{1,120}\}\}/g));
+    }
+    function insertPrompt(item, count = 1) {
       const before = input.value;
       const separator = before && !before.endsWith("\n") ? "\n" : "";
       input.value = before + separator + item.body;
       // textarea 会将 CRLF 归一化。记录实际内容，撤销时只移除本次追加及分隔符。
       lastAppend = { start: before.length, prefix: input.value };
-      promptConfirm.firstElementChild.textContent = labels.prompts_added.replace("{title}", () => item.title);
+      promptConfirm.firstElementChild.textContent = count === 1
+        ? labels.prompts_added.replace("{title}", () => item.title)
+        : promptText.added.replace("{n}", count);
+      promptLocate.hidden = !templateFields().length;
+      delete promptLocate.dataset.progress;
+      promptUndo.hidden = false;
       promptConfirm.hidden = false;
       draftLabel.hidden = true;
-      closePromptSheet();
+      closePromptSheet(true);
+      draftChanged();
       input.setSelectionRange(input.value.length, input.value.length);
       input.scrollTop = input.scrollHeight;
     }
@@ -694,14 +1027,45 @@ PROMPT_SCRIPT = r"""
     }
 
     input.addEventListener("input", () => {
-      if (lastAppend && !canUndoPrompt()) clearPromptUndo();
+      delete promptLocate.dataset.progress;
+      if (lastAppend && !canUndoPrompt()) {
+        lastAppend = null;
+        promptUndo.hidden = true;
+      }
+      if (!lastAppend && !promptConfirm.hidden) {
+        const fields = promptLocate.hidden ? [] : templateFields();
+        if (!fields.length) clearPromptUndo();
+        else promptConfirm.firstElementChild.textContent = fields[0][0];
+      }
+    });
+    bindButton(promptLocate, () => {
+      const fields = templateFields();
+      if (!fields.length) return;
+      const field = fields.find(match => match.index >= input.selectionEnd) || fields[0];
+      // 使用相同排版量出前缀高度，不切焦点、不临时改动现有草稿。
+      const measure = input.cloneNode(false);
+      measure.removeAttribute("id");
+      measure.setAttribute("aria-hidden", "true");
+      measure.style.cssText = "position:fixed;visibility:hidden;top:0;height:0;padding-block:0;";
+      measure.style.width = input.clientWidth + "px";
+      measure.value = input.value.slice(0, field.index) + "{";
+      input.parentNode.append(measure);
+      const top = measure.scrollHeight - input.clientHeight / 2;
+      measure.remove();
+      input.setSelectionRange(field.index, field.index + field[0].length);
+      input.scrollTop = top;
+      const progress = (fields.indexOf(field)+1) + "/" + fields.length;
+      if (progress.length <= 5) promptLocate.dataset.progress = progress;
+      promptConfirm.firstElementChild.textContent = progress + " " + field[0];
     });
     bindButton(promptUndo, () => {
       if (canUndoPrompt()) {
         input.setRangeText("", lastAppend.start, lastAppend.prefix.length, "preserve");
+        draftChanged();
       }
       clearPromptUndo();
     });
+
     bindButton(promptsButton, openPromptSheet);
     bindButton(promptPinsToggle, togglePromptPins);
     bindButton(promptSheetClose, closePromptSheet);
@@ -715,6 +1079,11 @@ PROMPT_SCRIPT = r"""
     // 只拦截换层后落在原触点附近的第二击，别挡住移向另一处的主动操作。
     const promptNotice = document.getElementById("promptNotice");
     let noticeTimer;
+    function showPromptNotice(text) {
+      promptNotice.textContent = text;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => { promptNotice.textContent = ""; }, 1800);
+    }
     let lastTransition = null;
     let repeatTouch = false;
     document.addEventListener("pointerdown", event => {
@@ -726,7 +1095,7 @@ PROMPT_SCRIPT = r"""
       lastTransition = null;
       if (!promptSheet.contains(event.target)) return;
       keyboardNavigation = false;
-      pressedPrompt = event.target.closest(".prompt-item,.prompt-pin,.prompt-cat");
+      pressedPrompt = event.target.closest(".prompt-item,.prompt-pin,.prompt-cat,.prompt-batch-action");
     }, true);
     document.addEventListener("pointercancel", event => {
       if (event.isPrimary) finishPromptPress();
@@ -741,18 +1110,14 @@ PROMPT_SCRIPT = r"""
       const changed = pressedPrompt && (!pressedPrompt.isConnected || pendingRedraw);
       finishPromptPress();
       if (changed || (repeatTouch && button && (sendButtons.includes(button) ||
-          button.matches("[data-key],.prompt-pin,.prompt-item")))) {
+          button.matches("[data-key],.prompt-pin,.prompt-item,.prompt-batch-action")))) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (changed && promptData?.items.length) {
-          promptNotice.textContent = labels.prompts_reselect;
-          clearTimeout(noticeTimer);
-          noticeTimer = setTimeout(() => { promptNotice.textContent = ""; }, 1800);
-        }
+        if (changed && promptData?.items.length) showPromptNotice(labels.prompts_reselect);
         return;
       }
       if (button && promptSheet.contains(button) &&
-          button.matches("#promptSheetClose,#promptReset,.prompt-cat,.prompt-all,.prompt-item,.prompt-pin")) {
+          button.matches("#promptSheetClose,#promptReset,.prompt-cat,.prompt-all,.prompt-item,.prompt-pin,.prompt-batch-action")) {
         lastTransition = { x: event.clientX, y: event.clientY, time: performance.now() };
       }
     }, true);

@@ -1,5 +1,6 @@
 """Assemble TextDrop's portable and matching source archives."""
 
+import hashlib
 import os
 import subprocess
 import sys
@@ -22,9 +23,31 @@ SOURCE_FILES = (
     "README.en.md",
     "pyproject.toml",
     "run.bat",
-
+    "assets/app_icon.ico",
+    "assets/app_icon.png",
+    "docs/LGPL-3.0.txt",
+    "docs/GPL-3.0.txt",
+    "_edge_job.py",
+    "_verify_all.py",
+    "_verify_buttons.py",
+    "_verify_clipboard.py",
+    "_verify_delivery_ui.py",
+    "_verify_desktop.py",
+    "_verify_draft_clear.py",
+    "_verify_edge_cleanup.py",
+    "_verify_fixes.py",
+    "_verify_fullscreen.py",
+    "_verify_keypad.py",
+    "_verify_prompt_panel.py",
+    "_verify_prompt_refresh.py",
+    "_verify_prompt_workflow.py",
+    "_verify_readonly_focus.py",
+    "_verify_server.py",
 )
-SOURCE_PATTERNS = ("assets/*.ico", "assets/*.png", "image/README/*.png", "docs/*.md", "docs/images/*.png", "scripts/*.ps1", "scripts/*.py", "src/textdrop/**/*.py")
+SOURCE_PATTERNS = (
+    "docs/*.md", "docs/*.html", "docs/en/*.html", "docs/*.css", "docs/images/*.png",
+    "scripts/*.ps1", "scripts/*.py", "src/textdrop/**/*.py",
+)
 
 
 def release_version() -> str:
@@ -37,6 +60,11 @@ def release_version() -> str:
 
 
 def copy_dependency_notices(app_dir: Path) -> None:
+    notices = app_dir / "Third-party notices"
+    notices.mkdir(parents=True, exist_ok=True)
+    for filename in ("LGPL-3.0.txt", "GPL-3.0.txt", "THIRD_PARTY.md"):
+        copyfile(ROOT / "docs" / filename, notices / filename)
+    copyfile(Path(sys.base_prefix) / "LICENSE.txt", notices / "Python.txt")
     for dependency in distributions():
         for entry in dependency.files or ():
             if len(entry.parts) < 2 or not entry.parts[0].endswith(".dist-info"):
@@ -45,7 +73,7 @@ def copy_dependency_notices(app_dir: Path) -> None:
                 continue
             original = Path(entry.locate())
             if original.is_file():
-                target = app_dir / "Third-party notices" / entry
+                target = notices / entry
                 target.parent.mkdir(parents=True, exist_ok=True)
                 copyfile(original, target)
 
@@ -103,9 +131,17 @@ def create_archives(release_dir: Path) -> None:
                 archive.write(path, path.relative_to(release_dir))
 
     source_name = f"TextDrop-v{release_version()}-source"
-    with ZipFile(release_dir.parent / f"{source_name}.zip", "x", ZIP_DEFLATED) as archive:
+    source_zip = release_dir.parent / f"{source_name}.zip"
+    with ZipFile(source_zip, "x", ZIP_DEFLATED) as archive:
         for path in source_files():
             archive.write(path, Path(source_name) / path.relative_to(ROOT))
+
+    checksum = release_dir.parent / f"TextDrop-v{release_version()}-SHA256SUMS.txt"
+    with checksum.open("x", encoding="ascii", newline="\n") as output:
+        for artifact in (portable_zip, source_zip):
+            with artifact.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            output.write(f"{digest}  {artifact.name}\n")
 
 
 if __name__ == "__main__":

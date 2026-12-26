@@ -28,11 +28,13 @@ try {
   }
   $releaseName = "TextDrop-v$version-windows"
   $sourceName = "TextDrop-v$version-source.zip"
+  $sumName = "TextDrop-v$version-SHA256SUMS.txt"
+  $sumPath = Join-Path $dist $sumName
   $releaseDir = Join-Path $dist $releaseName
   $zipPath = Join-Path $dist "$releaseName.zip"
   $sourceZipPath = Join-Path $dist $sourceName
 
-  foreach ($outputPath in @($releaseDir, $zipPath, $sourceZipPath)) {
+  foreach ($outputPath in @($releaseDir, $zipPath, $sourceZipPath, $sumPath)) {
     if (Test-Path -LiteralPath $outputPath) {
       throw "Release output already exists: $outputPath. Bump the version before distributing another build."
     }
@@ -70,6 +72,8 @@ try {
   Move-Item -LiteralPath (Join-Path $stage "$releaseName.zip") -Destination $zipPath
   Move-Item -LiteralPath (Join-Path $stage $sourceName) -Destination $sourceZipPath
 
+  Move-Item -LiteralPath (Join-Path $stage $sumName) -Destination $sumPath
+  Write-Host "Checksums: $sumPath"
   Write-Host "Build output: $(Join-Path $releaseDir 'TextDrop')"
   Write-Host "Portable zip: $zipPath"
   Write-Host "Source zip:   $sourceZipPath"

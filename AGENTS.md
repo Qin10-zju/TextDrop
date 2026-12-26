@@ -2,6 +2,12 @@
 
 这份文件不是产品需求文档，也不是架构冻结说明。产品事实可能变化，后续 AI 维护时必须以当前仓库内容为准。
 
+## Compose 版维护入口
+
+先看 `CHANGELOG.md`、`docs/usage.md` 和 `docs/development.md`。下方提到的产品需求与早期日志保留作历史依据。手机主页面另见 mobile_actions.py 与 prompt_panel.py，电脑输入保护另见 delivery.py 与 clipboard.py。带发送的操作固定追加一次普通 Enter。不要把首次状态检查改回整库下载。默认保留单击追加和底部常用，批量选择只在主动开启后生效。
+
+运行 `.\.venv\Scripts\python.exe -B _verify_all.py` 做隔离回归。浏览器只通过 _verify_fullscreen.browser() 启动，测试不要发送真实按键或访问个人词库，剪贴板检查单独运行在新的不可交互窗口站。发布要核对双语介绍、依赖版本、源码 ZIP 中的测试和三件交付物。修改 Qt 版本时同步第三方源码说明。
+
 ## 开始任何修改前
 
 1. 先阅读 `产品需求.md`，确认当前产品目标、范围和明确不做的内容。

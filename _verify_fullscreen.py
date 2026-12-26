@@ -31,8 +31,8 @@ FIXTURE = """
     window.fetch = async (url, options = {}) => {
         const path = String(url).split('?')[0];
         if ((options.method || 'GET') === 'GET') {
-            if (path === '/api/health') return Response.json({ok:true});
-            if (path === '/api/prompts') return Response.json({items, categories});
+            if (path === '/api/health') return Response.json({ok:true,prompt_available:true,prompt_mode:'quicker',prompt_scope:'fixture',prompt_version:'v1',prompt_error:''});
+            if (path === '/api/prompts') return Response.json({items,categories,scope:'fixture',version:'v1'});
         }
         window.__unexpectedWrites++;
         return Response.json({ok:false}, {status:403});

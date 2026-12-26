@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import threading
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -26,9 +28,9 @@ import uvicorn
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from .clipboard import ClipboardRestoreError, ClipboardUnavailable
 from .constants import ALLOWED_KEYS, MAX_TEXT_BYTES
-from .library import READ_ERRORS, read_prompt_source
+from .delivery import DeliveryGate
+from .library import READ_ERRORS, demo_source, prompt_status, read_prompt_source
 from .mobile_page import render_mobile_page
 
 
@@ -36,110 +38,155 @@ from .mobile_page import render_mobile_page
 class ServerState:
     get_token: Callable[[], str]
     get_language: Callable[[], str]
-    get_auto_enter: Callable[[], str]
+    get_auto_enter: Callable[[], str]  # Legacy constructor, fixed Enter on the two send actions.
     paste_text: Callable[[str, str, bool], None]
     press_key: Callable[[str], None]
     mark_client_connected: Callable[[], None]
+    get_prompt_mode: Callable[[], str] = lambda: "quicker"
+    get_prompt_epoch: Callable[[], int] = lambda: 0
+    gate: DeliveryGate = field(default_factory=DeliveryGate)
+
+
+_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+_ID = re.compile(r"[A-Za-z0-9_-]{8,80}")
+
+
+def _error(name: str, status: int) -> JSONResponse:
+    return JSONResponse({"ok": False, "error": name}, status_code=status, headers=_HEADERS)
+
+
+def _read_library(mode: str, epoch: int, language: str, full: bool, etag: str = "") -> Response:
+    # Health and desktop status keep only a count. A phone receives prompt bodies
+    # solely after an explicit panel open, and never if sharing has been disabled.
+    if mode == "off":
+        if full:
+            return _error("prompts_disabled", 403)
+        return JSONResponse(dict(ok=True, language=language, prompt_mode="off", prompt_available=False,
+                                 prompt_scope="", prompt_version="", prompt_error=""), headers=_HEADERS)
+
+    source = demo_source(language) if mode == "demo" else read_prompt_source()
+    scope = f"{epoch}-{source.scope}" if source.scope else ""
+    version = f"{epoch}-{source.version}" if source.version else ""
+    if not full:
+        count, error = prompt_status(source)
+        return JSONResponse(dict(ok=True, language=language, prompt_mode=mode, prompt_available=bool(count),
+                                 prompt_scope=scope, prompt_version=version, prompt_error=error), headers=_HEADERS)
+
+    if not source.error:
+        headers = {**_HEADERS, "ETag": f'"{version}"'}
+        if etag == headers["ETag"]:
+            return Response(status_code=304, headers=headers)
+        try:
+            return JSONResponse({**source.payload(), "version": version, "scope": scope, "prompt_mode": mode}, headers=headers)
+        except READ_ERRORS:
+            pass
+    return JSONResponse({"error": source.error or "prompts_unavailable", "scope": scope},
+                        status_code=503, headers=_HEADERS)
+
+
+async def _payload(request: Request) -> dict | JSONResponse:
+    # The text limit applies to decoded UTF-8. Allow JSON escaping and metadata.
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > MAX_TEXT_BYTES * 6 + 2048:
+            return _error("too_large", 413)
+        raw.extend(chunk)
+    try:
+        data = json.loads(raw.decode("utf-8"))
+        if isinstance(data, dict):
+            return data
+    except (ValueError, RecursionError):
+        pass
+    return _error("bad_request", 400)
 
 
 def create_app(state: ServerState) -> FastAPI:
-    app = FastAPI()
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.get("/", response_class=HTMLResponse)
-    async def index() -> str:
-        return render_mobile_page(state.get_language())
+    async def index() -> Response:
+        return HTMLResponse(render_mobile_page(state.get_language()), headers=_HEADERS)
+
+    def authorized(token: str) -> bool:
+        return bool(token) and token == state.get_token()
+
+    def settings() -> tuple[str, int, str]:
+        mode = state.get_prompt_mode()
+        return (mode if mode in ("quicker", "demo") else "off",
+                state.get_prompt_epoch(), state.get_language())
+
+    async def library_response(token: str, full: bool, etag: str = "") -> Response:
+        # Retry once if the desktop changed the selected source while reading.
+        for _ in range(2):
+            captured = settings()
+            response = await asyncio.to_thread(_read_library, *captured, full, etag)
+            if not authorized(token):
+                return _error("token_invalid", 403)
+            if captured == settings():
+                return response
+        return _error("prompts_disabled", 403) if settings()[0] == "off" else _error("profile_invalid", 503)
 
     @app.get("/api/health")
-    async def health(token: str = Query(default=""), prompts: bool = False) -> JSONResponse:
-        if token != state.get_token():
-            return JSONResponse({"ok": False, "error": "token_invalid"}, status_code=403)
+    async def health(token: str = Query(default=""), prompts: bool = False) -> Response:
+        if not authorized(token):
+            return _error("token_invalid", 403)
         state.mark_client_connected()
-        data = {"ok": True, "language": state.get_language()}
-        # 仅在手机需要时搭载版本号。投递前的连通性检查不依赖词库。
         if prompts:
-            data["prompt_version"] = (await asyncio.to_thread(read_prompt_source)).version
-        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+            return await library_response(token, False)
+        return JSONResponse({"ok": True, "language": state.get_language()}, headers=_HEADERS)
 
     @app.get("/api/prompts")
     async def prompts(request: Request, token: str = Query(default="")) -> Response:
-        headers = {"Cache-Control": "no-store"}
-        if token != state.get_token():
-            return JSONResponse({"ok": False, "error": "token_invalid"}, status_code=403, headers=headers)
+        if not authorized(token):
+            return _error("token_invalid", 403)
         state.mark_client_connected()
-        source = await asyncio.to_thread(read_prompt_source)
-        if not source.error:
-            etag = f'"{source.version}"'
-            if request.headers.get("if-none-match") == etag:
-                return Response(status_code=304, headers={**headers, "ETag": etag})
+        return await library_response(token, True, request.headers.get("if-none-match", ""))
+
+    async def deliver(request: Request, token: str, kind: str) -> JSONResponse:
+        if not authorized(token):
+            return _error("token_invalid", 403)
+        state.mark_client_connected()
+        deadline = time.monotonic() + 1.5
+        payload = await _payload(request)
+        if isinstance(payload, JSONResponse):
+            return payload
+        request_id = payload.get("request_id", "")
+        if not isinstance(request_id, str) or (request_id and not _ID.fullmatch(request_id)):
+            return _error("bad_request", 400)
+        if kind == "key":
+            key = payload.get("key")
+            if not isinstance(key, str) or key not in ALLOWED_KEYS:
+                return _error("bad_request", 400)
+
+            def operation():
+                state.press_key(key)
+        else:
+            text = payload.get("text")
+            apply_auto_enter = payload.get("apply_auto_enter", True)
+            replace = payload.get("replace", False)
+            if not isinstance(text, str) or not isinstance(apply_auto_enter, bool) or not isinstance(replace, bool):
+                return _error("bad_request", 400)
             try:
-                payload = await asyncio.to_thread(source.payload)
-                return JSONResponse({**payload, "version": source.version, "scope": source.scope},
-                                    headers={**headers, "ETag": etag})
-            except READ_ERRORS:
-                pass  # 文件暂时损坏时，不能用空列表覆盖手机内的有效词库。
-        return JSONResponse({"error": source.error or "prompts_unavailable", "scope": source.scope},
-                            status_code=503, headers=headers)
+                if len(text.encode("utf-8")) > MAX_TEXT_BYTES:
+                    return _error("too_large", 413)
+            except UnicodeEncodeError:
+                return _error("bad_request", 400)
+
+            def operation():
+                state.paste_text(text, "enter" if apply_auto_enter else "", replace)
+
+        if not authorized(token):
+            return _error("token_invalid", 403)
+        result = await state.gate.execute(kind, request_id, operation, lambda: authorized(token), deadline)
+        return JSONResponse(result.payload(), status_code=result.status, headers=_HEADERS)
 
     @app.post("/api/send")
     async def send(request: Request, token: str = Query(default="")) -> JSONResponse:
-        if token != state.get_token():
-            return JSONResponse({"ok": False, "error": "token_invalid"}, status_code=403)
-        state.mark_client_connected()
-
-        raw = await request.body()
-        try:
-            payload = json.loads(raw.decode("utf-8")) if raw else {"text": ""}
-        except json.JSONDecodeError:
-            return JSONResponse({"ok": False, "error": "bad_request"}, status_code=400)
-
-        text = payload.get("text", "")
-        if not isinstance(text, str):
-            return JSONResponse({"ok": False, "error": "bad_request"}, status_code=400)
-        if len(text.encode("utf-8")) > MAX_TEXT_BYTES:
-            return JSONResponse({"ok": False, "error": "too_large"}, status_code=413)
-
-        apply_auto_enter = payload.get("apply_auto_enter", True)
-        if not isinstance(apply_auto_enter, bool):
-            return JSONResponse({"ok": False, "error": "bad_request"}, status_code=400)
-
-        replace = payload.get("replace", False)
-        if not isinstance(replace, bool):
-            return JSONResponse({"ok": False, "error": "bad_request"}, status_code=400)
-
-        try:
-            auto_enter = "enter" if apply_auto_enter else ""
-            await asyncio.to_thread(state.paste_text, text, auto_enter, replace)
-        except ClipboardUnavailable:
-            return JSONResponse({"ok": False, "error": "clipboard_unavailable"}, status_code=409)
-        except ClipboardRestoreError:
-            return JSONResponse({"ok": True, "warning": "clipboard_restore_failed"})
-        except Exception:
-            return JSONResponse({"ok": False, "error": "paste_failed"}, status_code=500)
-
-        return JSONResponse({"ok": True})
+        return await deliver(request, token, "send")
 
     @app.post("/api/key")
     async def press_key(request: Request, token: str = Query(default="")) -> JSONResponse:
-        if token != state.get_token():
-            return JSONResponse({"ok": False, "error": "token_invalid"}, status_code=403)
-        state.mark_client_connected()
-
-        raw = await request.body()
-        try:
-            payload = json.loads(raw.decode("utf-8")) if raw else {}
-        except json.JSONDecodeError:
-            return JSONResponse({"ok": False, "error": "bad_request"}, status_code=400)
-
-        key = payload.get("key", "")
-        if not isinstance(key, str) or key not in ALLOWED_KEYS:
-            return JSONResponse({"ok": False, "error": "bad_request"}, status_code=400)
-
-        try:
-            await asyncio.to_thread(state.press_key, key)
-        except Exception:
-            return JSONResponse({"ok": False, "error": "key_failed"}, status_code=500)
-
-        return JSONResponse({"ok": True})
+        return await deliver(request, token, "key")
 
     return app
 
@@ -170,6 +217,9 @@ class LocalServer:
 
     def is_running(self) -> bool:
         return bool(self._thread and self._thread.is_alive())
+
+    def is_ready(self) -> bool:
+        return self.is_running() and self._server.started and not self._server.should_exit
 
     def stop(self) -> None:
         self._server.should_exit = True

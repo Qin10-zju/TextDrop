@@ -28,12 +28,3 @@ SPECIAL_KEYS = [
 ]
 # 已打开的旧手机页仍可用原有按键，当前界面不再展示 Esc、退格。
 ALLOWED_KEYS = frozenset(key for key, _ in PRIMARY_KEYS + SPECIAL_KEYS) | {"esc", "backspace"}
-
-AUTO_ENTER_OPTIONS = [
-    ("", "auto_enter_none"),
-    ("enter", "auto_enter_enter"),
-    ("ctrl+enter", "auto_enter_ctrl_enter"),
-    ("shift+enter", "auto_enter_shift_enter"),
-    ("alt+enter", "auto_enter_alt_enter"),
-]
-

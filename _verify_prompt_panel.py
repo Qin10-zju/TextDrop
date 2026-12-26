@@ -57,14 +57,16 @@ class Panel(CDP):
           window.fetch = async url => {
             const path = String(url).split('?')[0];
             if (path === '/api/prompts') return Response.json(FIXTURE);
-            if (path !== '/api/health') writes.push(path);
+            if (path === '/api/health') return Response.json({ok:true,prompt_available:AVAILABLE,
+              prompt_mode:'quicker',prompt_scope:'fixture',prompt_version:'v1',prompt_error:''});
+            writes.push(path);
             if (path === '/api/send' && window.holdSend) await new Promise(done => window.releaseSend = done);
             return Response.json({ok: true});
           };
           window.rect = selector => document.querySelector(selector).getBoundingClientRect();
           window.ids = selector => [...document.querySelectorAll(selector)].map(el => el.dataset.id);
         </script>
-        """.replace("FIXTURE", json.dumps(to_payload(rows)))
+        """.replace("FIXTURE", json.dumps(dict(to_payload(rows),scope="fixture",version="v1"))).replace("AVAILABLE",json.dumps(bool(rows)))
         page.write_text(render_mobile_page(language).replace("<head>", "<head>" + mock), encoding="utf-8")
         url = page.as_uri() + "?token=test"
         self.send("Page.navigate", url=url)
